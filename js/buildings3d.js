@@ -198,6 +198,7 @@ class CampusLayer {
     this.built = false;
     this.terrainOn = true;
     this.models = [];
+    this.grounds = null;
   }
 
   setTerrain(on) {
@@ -206,6 +207,12 @@ class CampusLayer {
     this.built = false;
     this.tryBuild();
     if (this.map) this.map.triggerRepaint();
+  }
+
+  setGrounds(grounds) {
+    this.grounds = grounds;
+    this.built = false;
+    this.tryBuild();
   }
 
   setSelected(id) {
@@ -229,6 +236,11 @@ class CampusLayer {
       stone: texture(gl, paintStone),
       sandstone: texture(gl, paintSandstone),
       temple: texture(gl, paintTemple),
+      templepost: texture(gl, (g,w,h) => { g.fillStyle = "#9e4538"; g.fillRect(0,0,w,h); }),
+      fieldgrass: texture(gl, (g,w,h) => { g.fillStyle="#70b978"; g.fillRect(0,0,w,h); }),
+      fieldtrack: texture(gl, (g,w,h) => { g.fillStyle="#cc806b"; g.fillRect(0,0,w,h); }),
+      fieldline: texture(gl, (g,w,h) => { g.fillStyle="#fff9e9"; g.fillRect(0,0,w,h); }),
+      bronze: texture(gl, (g,w,h) => { g.fillStyle = "#82764e"; g.fillRect(0,0,w,h); }),
       metal: texture(gl, paintMetal),
       tile: texture(gl, paintTile),
       templetile: texture(gl, paintTempleRoof),
@@ -257,7 +269,14 @@ class CampusLayer {
     if (this.terrainOn && (!this.map.getTerrain() || (this.map.transform.elevation || 0) < 12)) return;
     const probe = centroid(this.features[0].geometry.coordinates[0]);
     if (groundMeters(this.map, probe, this.terrainOn) == null) return;
+    for (const model of this.models) for (const part of model.buffers) for (const key of ["pos","nrm","uv","idx"]) this.gl.deleteBuffer(part[key]);
     this.models = this.features.map((feature) => this.makeModel(feature)).filter(Boolean);
+    const statue = this.makeStatue();
+    if (statue) this.models.push(statue);
+    const field = this.makeField();
+    if (field) this.models.push(field);
+    const bridge = this.makeBridge("w268231221", "w268782778");
+    if (bridge) this.models.push(bridge);
     this.built = this.models.length > 0;
     if (this.built) this.map.triggerRepaint();
   }
@@ -265,7 +284,9 @@ class CampusLayer {
   makeModel(feature) {
     const ring = feature.geometry.coordinates[0];
     const origin = centroid(ring);
-    const elevation = groundMeters(this.map, origin, this.terrainOn);
+    const samples = [origin, ...ring, ...ring.slice(1).map((p, i) => [(p[0] + ring[i][0]) / 2, (p[1] + ring[i][1]) / 2])].map(p => groundMeters(this.map, p, this.terrainOn)).filter(Number.isFinite);
+    const elevation = samples.length ? Math.max(...samples) : null;
+    const foundationDepth = samples.length ? Math.max(2, elevation - Math.min(...samples) + 1) : 2;
     if (elevation == null) return null;
     const absolute = this.terrainOn ? elevation + (this.map.transform.elevation || 0) : 0;
     const local = toLocal(ring, origin).slice(0, -1);
@@ -279,7 +300,7 @@ class CampusLayer {
     };
     if (look.roof === "temple") {
       const plinth = new Mesh();
-      extrude(plinth, cleaned, -2.5, 1.15, "plinth", 2.8);
+      extrude(plinth, cleaned, -foundationDepth, 1.15, "plinth", 2.8);
       add("plinth", plinth);
       const box = obb(cleaned);
       if (!box) {
@@ -294,14 +315,21 @@ class CampusLayer {
       const wood = new Mesh();
       extrude(wood, hall, 1.15, 1.15 + look.eave, "temple", look.eave);
       add("temple", wood);
-      add("tile", hipRoof(hall, 1.15 + look.eave, 1.15 + look.eave + look.rise));
+      add("templetile", hipRoof(hall, 1.15 + look.eave, 1.15 + look.eave + look.rise));
+      add("plinth", roofCap(cleaned, 1.15));
+      const columns = new Mesh();
+      for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
+        const p = pointOn(box, (i / 5 - 0.5) * look.hall[0], side * look.hall[1] / 2);
+        extrude(columns, rectangle(box, 0.48, 0.48, p), 1.15, 1.15 + look.eave, "base", look.eave, true);
+      }
+      add("templepost", columns);
     } else {
       const floorH = look.eave / Math.max(look.floors, 1);
       const walls = new Mesh();
-      extrude(walls, cleaned, this.terrainOn ? -7 : 0, look.eave, look.material, floorH);
+      extrude(walls, cleaned, 0, look.eave, look.material, floorH);
       add(look.material, walls);
       const footing = new Mesh();
-      extrude(footing, outset(cleaned, 0.28), 0, 1.2, "base", 1.2);
+      extrude(footing, outset(cleaned, 0.28), -foundationDepth, 1.2, "base", 1.2);
       add("base", footing);
       const roofName = roofTextureName(look, feature.properties.id);
       const parapet = new Mesh();
@@ -311,6 +339,21 @@ class CampusLayer {
       extrude(parapet, outset(cleaned, rim), look.eave - 0.12, look.eave + lip, "cornice", lip + 0.12, true);
       add("cornice", parapet);
       const roofZ = gabled ? look.eave + 0.16 : look.eave + lip - 0.32;
+      // Modest rooftop equipment adds scale without claiming surveyed details.
+      if (!gabled && look.roof !== "garden" && !look.penthouse && look.eave > 10) {
+        const box = obb(cleaned);
+        if (box) {
+          const l = Math.min(5, (box.maxU-box.minU)*0.22);
+          const w = Math.min(3, (box.maxV-box.minV)*0.22);
+          const unit = rectangle(box,l,w);
+          if (l>1 && w>1 && unit.every(p=>inside(p,cleaned))) {
+            const equipment = new Mesh();
+            extrude(equipment,unit,roofZ,roofZ+1.1,"metal",1.1,true);
+            add("metal",equipment);
+            add("roofcool",roofCap(unit,roofZ+1.1));
+          }
+        }
+      }
       add(roofName, roofCap(cleaned, roofZ));
       if (look.roof === "gable" || look.roof === "gables") add(roofName, gableEnds(cleaned, look));
       if (look.tower) {
@@ -336,6 +379,94 @@ class CampusLayer {
       buffers.push({ name, ...upload(this.gl, mesh), count: mesh.idx.length });
     }
     return { id: feature.properties.id, origin, absolute, buffers };
+  }
+
+  makeField() {
+    const data = this.grounds;
+    if (!data?.fieldRing) return null;
+    const origin = centroid(data.fieldRing);
+    const points = [origin, ...data.fieldRing];
+    const heights = points.map(p => groundMeters(this.map,p,this.terrainOn)).filter(Number.isFinite);
+    if (!heights.length) return null;
+    const high = Math.max(...heights), low = Math.min(...heights);
+    const absolute = this.terrainOn ? high + (this.map.transform.elevation || 0) : 0;
+    const parts = new Map();
+    const add = (name,mesh) => parts.set(name,(parts.get(name)||new Mesh()).merge(mesh));
+    const localRing = ring => dedupe(toLocal(ring,origin).slice(0,-1));
+    const pad = localRing(data.fieldRing);
+    const wallMesh = new Mesh();
+    extrude(wallMesh,pad,-Math.max(1,high-low+1),0.12,"base",2);
+    add("base",wallMesh);
+    add("base",roofCap(pad,0.12));
+    for (const f of data.polygons.features) {
+      const kind = f.properties.kind;
+      if (!["track","turf"].includes(kind)) continue;
+      const ring = localRing(f.geometry.coordinates[0]);
+      add(kind==="track"?"fieldtrack":"fieldgrass",roofCap(ring,kind==="track"?0.16:0.20));
+    }
+    const stripes = new Mesh();
+    for (const f of data.lines.features) {
+      if (!["mark","lane","curb"].includes(f.properties.kind)) continue;
+      const line = toLocal(f.geometry.coordinates,origin);
+      for (let i=1;i<line.length;i++) {
+        const a=line[i-1],b=line[i],len=Math.hypot(b.x-a.x,b.y-a.y);
+        if(len<0.01) continue;
+        const x=-(b.y-a.y)/len*0.10,y=(b.x-a.x)/len*0.10;
+        face(stripes,[{x:a.x+x,y:a.y+y,z:0.24},{x:b.x+x,y:b.y+y,z:0.24},{x:b.x-x,y:b.y-y,z:0.24},{x:a.x-x,y:a.y-y,z:0.24}]);
+      }
+    }
+    add("fieldline",stripes);
+    return {id:"sports-field-model",origin,absolute,buffers:[...parts].filter(([,m])=>m.idx.length).map(([name,m])=>({name,...upload(this.gl,m),count:m.idx.length}))};
+  }
+
+  makeBridge(idA,idB) {
+    // Jeonggak bridge: documented by Dongguk school news, 26764132.
+    // Endpoints and deck height are schematic, not a surveyed route.
+    const a=this.features.find(f=>f.properties.id===idA),b=this.features.find(f=>f.properties.id===idB);
+    if(!a||!b) return null;
+    const ar=a.geometry.coordinates[0],br=b.geometry.coordinates[0];
+    const origin=centroid(ar);
+    const aa=toLocal(ar,origin),bb=toLocal(br,origin);
+    let best=Infinity,p,q;
+    const nearest=(v,x,y)=>{const dx=y.x-x.x,dy=y.y-x.y,t=Math.max(0,Math.min(1,((v.x-x.x)*dx+(v.y-x.y)*dy)/(dx*dx+dy*dy||1)));return {x:x.x+t*dx,y:x.y+t*dy};};
+    const check=(v,w,flip)=>{const d=Math.hypot(v.x-w.x,v.y-w.y);if(d<best){best=d;p=flip?w:v;q=flip?v:w;}};
+    for(const v of aa) for(let i=1;i<bb.length;i++) check(v,nearest(v,bb[i-1],bb[i]),false);
+    for(const v of bb) for(let i=1;i<aa.length;i++) check(v,nearest(v,aa[i-1],aa[i]),true);
+    if(!p||best<1||best>70) return null;
+    const samples=Array.from({length:9},(_,i)=>groundMeters(this.map,[origin[0]+(p.x+(q.x-p.x)*i/8)/M_LON,origin[1]+(p.y+(q.y-p.y)*i/8)/M_LAT],this.terrainOn)).filter(Number.isFinite);
+    if(!samples.length) return null;
+    const absolute=this.terrainOn?Math.max(...samples)+(this.map.transform.elevation||0):0;
+    const ux=(q.x-p.x)/best,uy=(q.y-p.y)/best,nx=-uy,ny=ux;
+    const ring=[{x:p.x-ux+nx*1.2,y:p.y-uy+ny*1.2},{x:q.x+ux+nx*1.2,y:q.y+uy+ny*1.2},{x:q.x+ux-nx*1.2,y:q.y+uy-ny*1.2},{x:p.x-ux-nx*1.2,y:p.y-uy-ny*1.2}];
+    const deck=new Mesh();extrude(deck,ring,3.5,4,"base",1,true);deck.merge(roofCap(ring,4));
+    const rails=new Mesh();
+    for(const side of [-1,1]){const edge=[p,q].map(v=>({x:v.x+nx*side*1.1,y:v.y+ny*side*1.1}));wall(rails,edge[0],edge[1],4,4.9,[nx*side,ny*side,0],0,best/2,0,1);}
+    return {id:"jeonggak-bridge",origin,absolute,buffers:[["base",deck],["glass",rails]].map(([name,m])=>({name,...upload(this.gl,m),count:m.idx.length}))};
+  }
+
+  makeStatue() {
+    // Official campus directory: Buddha statue, b57. Sculptural approximation.
+    const origin = [127.0001867, 37.55826667];
+    const ground = groundMeters(this.map, origin, this.terrainOn);
+    if (ground == null) return null;
+    const absolute = this.terrainOn ? ground + (this.map.transform.elevation || 0) : 0;
+    const stone = new Mesh(), bronze = new Mesh();
+    const circle = (r, z, ry = r, y = 0) => Array.from({length: 24}, (_, i) => {
+      const a = i * Math.PI / 12;
+      return {x: r * Math.cos(a), y: y + ry * Math.sin(a), z};
+    });
+    const stack = (mesh, levels) => {
+      for (let k = 1; k < levels.length; k++) {
+        const a = circle(...levels[k-1]), b = circle(...levels[k]);
+        for (let i = 0; i < a.length; i++) {
+          const j = (i+1)%a.length;
+          face(mesh, [a[i],a[j],b[j],b[i]]);
+        }
+      }
+    };
+    stack(stone, [[2.0,-0.3],[2.0,0.25],[1.65,0.25],[1.65,0.65],[1.3,0.65],[1.55,0.95],[1.15,1.25],[0.02,1.25]]);
+    stack(bronze, [[1.12,1.25,0.72],[1.2,1.45,0.76],[0.85,1.75,0.58],[0.52,2.1,0.43],[0.63,2.65,0.38],[0.38,2.95,0.30],[0.23,3.05],[0.39,3.25],[0.43,3.6],[0.30,3.87],[0.12,3.95],[0.02,4.08]]);
+    return {id:"b57", origin, absolute, buffers: [["plinth",stone],["bronze",bronze]].map(([name,mesh])=>({name,...upload(this.gl,mesh),count:mesh.idx.length}))};
   }
 
   render(gl, matrix) {
@@ -595,10 +726,13 @@ function addGable(mesh, center, box, length, width, z0, z1, alongU = true) {
   const D = p(-hx, hy, z0);
   const R0 = p(-hx, 0, z1);
   const R1 = p(hx, 0, z1);
-  face(mesh, [A, B, R1, R0]);
-  face(mesh, [D, R0, R1, C]);
-  face(mesh, [A, R0, D]);
-  face(mesh, [B, C, R1]);
+  // Stepped curved roof surfaces, rising more steeply toward the ridge.
+  const edges = [[A,B,R0,R1],[D,C,R0,R1],[A,D,R0,R0],[B,C,R1,R1]];
+  const lerp = (a,b,t) => ({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*Math.pow(t,1.45)});
+  for (const [a,b,c,d] of edges) for(let i=0;i<8;i++) {
+    const t=i/8, u=(i+1)/8;
+    face(mesh,[lerp(a,c,t),lerp(b,d,t),lerp(b,d,u),lerp(a,c,u)]);
+  }
 }
 
 function tower(ring, look) {

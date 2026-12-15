@@ -334,6 +334,7 @@ function addData(base) {
     map.getSource("paths").setData(walks);
     const grounds = tagCampusGrounds(withoutElongatedTracks(land));
     const field = buildGrounds(grounds);
+    state.campusLayer?.setGrounds(field);
     const slopeLines = slopeDressing(grounds, {
       roads: streets,
       blocked: [field.fieldRing, field.plazaRing, field.practiceRing, field.forumRing],

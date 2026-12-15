@@ -161,7 +161,7 @@ function style(base) {
   return {
     version: 8,
     sources: { dem: { type: "raster-dem", tiles: [dem], encoding: "terrarium", tileSize: 256, minzoom: 11, maxzoom: 15 } },
-    terrain: { source: "dem", exaggeration: 1.22 },
+    terrain: { source: "dem", exaggeration: 1.45 },
     sky: {
       "sky-color": "#d7e8f8",
       "horizon-color": "#f8f4e8",
@@ -399,8 +399,8 @@ function addData(base) {
     type: "hillshade",
     source: "dem",
     paint: {
-      "hillshade-exaggeration": 0.16,
-      "hillshade-shadow-color": "#cbb89a",
+      "hillshade-exaggeration": 0.34,
+      "hillshade-shadow-color": "#9d9078",
       "hillshade-highlight-color": "#fffaf2",
       "hillshade-accent-color": "#d7c4a4",
     },
@@ -769,7 +769,7 @@ function bindUi() {
   });
   $("tilt").addEventListener("input", () => {
     const pitch = Number($("tilt").value);
-    if (pitch > 0 && !map.getTerrain()) map.setTerrain({ source: "dem", exaggeration: 1.22 });
+    if (pitch > 0 && !map.getTerrain()) map.setTerrain({ source: "dem", exaggeration: 1.45 });
     map.setPitch(pitch);
   });
   $("orbit").addEventListener("click", () => {
@@ -1319,7 +1319,7 @@ function viewPadding() {
 function setDimensional(three) {
   state.is3d = three;
   if (three) {
-    map.setTerrain({ source: "dem", exaggeration: 1.22 });
+    map.setTerrain({ source: "dem", exaggeration: 1.45 });
     state.campusLayer?.setTerrain(true);
     state.cityLayer?.setTerrain(true);
     map.easeTo({ pitch: Math.max(48, map.getPitch() || 54), duration: 450 });

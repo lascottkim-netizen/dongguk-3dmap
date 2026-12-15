@@ -34,11 +34,11 @@ class CityLayer {
     this.gl = gl;
     this.program = program(gl, VERTEX, FRAGMENT);
     this.textures = {
-      warm: solidTexture(gl, "#e6ddd0"),
-      cool: solidTexture(gl, "#e2e7ec"),
-      mist: solidTexture(gl, "#e8e3d6"),
-      sand: solidTexture(gl, "#e7d8c6"),
-      stone: solidTexture(gl, "#e3e6e2"),
+      warm: facadeTexture(gl, "#e6ddd0"),
+      cool: facadeTexture(gl, "#e2e7ec"),
+      mist: facadeTexture(gl, "#e8e3d6"),
+      sand: facadeTexture(gl, "#e7d8c6"),
+      stone: facadeTexture(gl, "#e3e6e2"),
       roofwarm: solidTexture(gl, "#d2bc96"),
       roofcool: solidTexture(gl, "#c3d2dc"),
       roofmist: solidTexture(gl, "#d9cbb0"),
@@ -154,6 +154,25 @@ function program(gl, vs, fs) {
   return prog;
 }
 
+function facadeTexture(gl, color) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const g = canvas.getContext("2d");
+  g.fillStyle = color;
+  g.fillRect(0,0,64,64);
+  g.fillStyle = "#b8afa2";
+  g.fillRect(0,59,64,5);
+  g.fillStyle = "#f3eee5";
+  g.fillRect(10,10,44,37);
+  g.fillStyle = "#a6bdc4";
+  g.fillRect(14,14,36,29);
+  g.fillStyle = "#d6e2e1";
+  g.fillRect(30,14,3,29);
+  g.fillStyle = "#c1b4a4";
+  g.fillRect(8,47,48,3);
+  return uploadCanvas(gl,canvas);
+}
+
 function solidTexture(gl, color) {
   const canvas = document.createElement("canvas");
   canvas.width = 8;
@@ -238,7 +257,9 @@ function uploadParts(gl, meshes, buckets) {
 function extrudeBuilding(ring, height, map, terrainOn) {
   if (!ring || ring.length < 4) return null;
   const origin = centroid(ring);
-  const ground = groundMeters(map, origin, terrainOn);
+  const samples = [origin, ...ring].map(p => groundMeters(map,p,terrainOn)).filter(Number.isFinite);
+  const ground = samples.length ? Math.max(...samples) : null;
+  const foundation = samples.length ? Math.max(1.2, ground - Math.min(...samples) + 0.5) : 1.2;
   if (ground == null) return null;
   const absolute = terrainOn ? ground + (map.transform.elevation || 0) : 0;
   const eave = Math.max(4.5, Math.min(height, 96));
@@ -281,9 +302,8 @@ function extrudeBuilding(ring, height, map, terrainOn) {
     const nx = (b.y - a.y) / len;
     const ny = (a.x - b.x) / len;
     const outward = Math.sign(((a.x + b.x) / 2 - cx) * nx + ((a.y + b.y) / 2 - cy) * ny) || 1;
-    const wallV = tall ? 2 : 0;
-    band(walls, a, b, absolute - 1.2, absolute + eave, nx * outward, ny * outward, 0, 0, 1, wallV, wallV + (tall ? 0 : 1));
-    edgeBand(base, skirt[i], skirt[(i + 1) % skirt.length], cx, cy, absolute - 0.3, absolute + 1.15);
+    band(walls, a, b, absolute, absolute + eave, nx * outward, ny * outward, 0, 0, Math.max(1, Math.round(len / 4.2)), 0, Math.max(1, Math.round(eave / 3.4)));
+    edgeBand(base, skirt[i], skirt[(i + 1) % skirt.length], cx, cy, absolute - foundation, absolute + 0.65);
     edgeBand(trim, cap[i], cap[(i + 1) % cap.length], cx, cy, absolute + eave - 0.06, absolute + eave + capRise);
   }
   fan(roof, cap, absolute + eave + capRise);

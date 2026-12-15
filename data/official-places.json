@@ -1,0 +1,1467 @@
+{
+  "source": "https://www.dongguk.edu/campus/map/seoul",
+  "retrieved": "2026-12-15",
+  "note": "이름, 번호, 좌표는 동국대학교 공식 캠퍼스맵 페이지에 공개된 값이다. 번호 29는 공식 페이지에서 상록원과 충무로 영상센터에 함께 쓰인다.",
+  "places": [
+    {
+      "internalId": 22,
+      "kind": "B",
+      "name": "명진관",
+      "number": "1",
+      "lat": 37.55772606706203,
+      "lon": 126.99996604695845,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 1,
+      "kind": "B",
+      "name": "본관(남산홀)",
+      "number": "2",
+      "lat": 37.55854822598063,
+      "lon": 126.9994991871343,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 23,
+      "kind": "B",
+      "name": "만해관",
+      "number": "3",
+      "lat": 37.557631459049844,
+      "lon": 127.0008827779647,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 24,
+      "kind": "B",
+      "name": "법학관",
+      "number": "4",
+      "lat": 37.5583027016612,
+      "lon": 127.00092805695456,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 21,
+      "kind": "B",
+      "name": "정각원",
+      "number": "5",
+      "lat": 37.5574760343315,
+      "lon": 127.0011883524842,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 28,
+      "kind": "B",
+      "name": "혜화관",
+      "number": "6",
+      "lat": 37.557755334531706,
+      "lon": 127.00187873570162,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 53,
+      "kind": "B",
+      "name": "혜화별관",
+      "number": "7",
+      "lat": 37.55748054,
+      "lon": 127.0015364,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 31,
+      "kind": "B",
+      "name": "경영관",
+      "number": "8",
+      "lat": 37.55703001008748,
+      "lon": 127.00293691077678,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 32,
+      "kind": "B",
+      "name": "사회과학관",
+      "number": "9",
+      "lat": 37.55770125981277,
+      "lon": 127.00265399520265,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 33,
+      "kind": "B",
+      "name": "문화관",
+      "number": "10",
+      "lat": 37.55789496273709,
+      "lon": 127.00312368687446,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 34,
+      "kind": "B",
+      "name": "학술관",
+      "number": "11",
+      "lat": 37.55812920874817,
+      "lon": 127.00359055348954,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 37,
+      "kind": "B",
+      "name": "박물관",
+      "number": "12",
+      "lat": 37.558295924698534,
+      "lon": 127.0023371188262,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 35,
+      "kind": "B",
+      "name": "다향관",
+      "number": "13",
+      "lat": 37.55870815351716,
+      "lon": 127.000350852701,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 36,
+      "kind": "B",
+      "name": "금강관",
+      "number": "14",
+      "lat": 37.559577616181436,
+      "lon": 127.0000962026649,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 49,
+      "kind": "B",
+      "name": "체육관",
+      "number": "15",
+      "lat": 37.55984566248697,
+      "lon": 127.00028295002805,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 29,
+      "kind": "B",
+      "name": "학림관",
+      "number": "16",
+      "lat": 37.56030967615687,
+      "lon": 126.99985286507297,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 38,
+      "kind": "B",
+      "name": "계산관A",
+      "number": "17",
+      "lat": 37.56048311576853,
+      "lon": 126.99925017603759,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 39,
+      "kind": "B",
+      "name": "계산관B",
+      "number": "18",
+      "lat": 37.56008667453774,
+      "lon": 126.99891629790194,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 30,
+      "kind": "B",
+      "name": "학생회관",
+      "number": "19",
+      "lat": 37.56012045564737,
+      "lon": 126.99837020185302,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 41,
+      "kind": "B",
+      "name": "정보문화관Q",
+      "number": "20",
+      "lat": 37.55993349830784,
+      "lon": 126.9983362518821,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 40,
+      "kind": "B",
+      "name": "정보문화관P",
+      "number": "21",
+      "lat": 37.55962040586439,
+      "lon": 126.99865033242945,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 26,
+      "kind": "B",
+      "name": "원흥관1",
+      "number": "22",
+      "lat": 37.55906404060124,
+      "lon": 126.99868712558434,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 27,
+      "kind": "B",
+      "name": "원흥관2",
+      "number": "23",
+      "lat": 37.5585684946605,
+      "lon": 126.99893329660165,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 54,
+      "kind": "B",
+      "name": "원흥별관",
+      "number": "24",
+      "lat": 37.55866760164561,
+      "lon": 126.99866732634997,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 50,
+      "kind": "B",
+      "name": "남산학사(기숙사)",
+      "number": "25",
+      "lat": 37.55844459622606,
+      "lon": 126.99804768136305,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 51,
+      "kind": "B",
+      "name": "신공학관",
+      "number": "26",
+      "lat": 37.5581224966969,
+      "lon": 126.99852869373731,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 25,
+      "kind": "B",
+      "name": "과학관",
+      "number": "27",
+      "lat": 37.55733863817263,
+      "lon": 126.99989814140267,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 46,
+      "kind": "B",
+      "name": "중앙도서관",
+      "number": "28",
+      "lat": 37.557976090318114,
+      "lon": 126.99909175310334,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 42,
+      "kind": "B",
+      "name": "상록원",
+      "number": "29",
+      "lat": 37.5570097733892,
+      "lon": 126.99956993225685,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 52,
+      "kind": "B",
+      "name": "충무로 영상센터",
+      "number": "29",
+      "lat": 37.56026219361624,
+      "lon": 126.99347513603394,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 43,
+      "kind": "B",
+      "name": "반야관",
+      "number": "30",
+      "lat": 37.56011145450986,
+      "lon": 127.00075547925854,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 101,
+      "kind": "B",
+      "name": "명심관",
+      "number": "31",
+      "lat": 37.56023308860073,
+      "lon": 127.00082904787489,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 45,
+      "kind": "B",
+      "name": "만해광장",
+      "number": "32",
+      "lat": 37.559530312480064,
+      "lon": 126.99942561386388,
+      "section": null,
+      "category": "outdoor"
+    },
+    {
+      "internalId": 44,
+      "kind": "B",
+      "name": "만해동산",
+      "number": "33",
+      "lat": 37.558937907793386,
+      "lon": 126.99965197568767,
+      "section": null,
+      "category": "outdoor"
+    },
+    {
+      "internalId": 58,
+      "kind": "B",
+      "name": "보현보살 코끼리상",
+      "number": "34",
+      "lat": 37.55822387,
+      "lon": 127.000382,
+      "section": null,
+      "category": "monument"
+    },
+    {
+      "internalId": 57,
+      "kind": "B",
+      "name": "부처님 성상",
+      "number": "35",
+      "lat": 37.55826667,
+      "lon": 127.0001867,
+      "section": null,
+      "category": "monument"
+    },
+    {
+      "internalId": 56,
+      "kind": "B",
+      "name": "동국백년비",
+      "number": "36",
+      "lat": 37.5573183623693,
+      "lon": 127.00089692129465,
+      "section": null,
+      "category": "monument"
+    },
+    {
+      "internalId": 48,
+      "kind": "B",
+      "name": "대운동장",
+      "number": "37",
+      "lat": 37.556613333043764,
+      "lon": 127.0007299795389,
+      "section": null,
+      "category": "outdoor"
+    },
+    {
+      "internalId": 47,
+      "kind": "B",
+      "name": "생활협동조합",
+      "number": "38",
+      "lat": 37.55687011891781,
+      "lon": 126.99960671510046,
+      "section": null,
+      "category": "building"
+    },
+    {
+      "internalId": 59,
+      "kind": "B",
+      "name": "정문",
+      "number": "39",
+      "lat": 37.5566020321843,
+      "lon": 127.00309816850492,
+      "section": null,
+      "category": "gate"
+    },
+    {
+      "internalId": 60,
+      "kind": "B",
+      "name": "혜화문(중문)",
+      "number": "40",
+      "lat": 37.55853241931216,
+      "lon": 127.00308410117647,
+      "section": null,
+      "category": "gate"
+    },
+    {
+      "internalId": 61,
+      "kind": "B",
+      "name": "후문",
+      "number": "41",
+      "lat": 37.56066331514074,
+      "lon": 126.99925017423172,
+      "section": null,
+      "category": "gate"
+    },
+    {
+      "internalId": 2,
+      "kind": "F",
+      "name": "교직원식당",
+      "number": "1",
+      "lat": 37.5570097733892,
+      "lon": 126.99956993225685,
+      "section": "교내식당",
+      "category": "food"
+    },
+    {
+      "internalId": 89,
+      "kind": "F",
+      "name": "학생식당(푸드코트)",
+      "number": "2",
+      "lat": 37.556951207998225,
+      "lon": 126.99943695122431,
+      "section": "교내식당",
+      "category": "food"
+    },
+    {
+      "internalId": 88,
+      "kind": "F",
+      "name": "노브랜드버거",
+      "number": "3",
+      "lat": 37.557039056214315,
+      "lon": 126.9997029136138,
+      "section": "교내식당",
+      "category": "food"
+    },
+    {
+      "internalId": 90,
+      "kind": "F",
+      "name": "솥앤누들",
+      "number": "4",
+      "lat": 37.55689039071256,
+      "lon": 126.9994454398475,
+      "section": "교내식당",
+      "category": "food"
+    },
+    {
+      "internalId": 91,
+      "kind": "F",
+      "name": "분식당",
+      "number": "5",
+      "lat": 37.55687912867921,
+      "lon": 126.99954729790284,
+      "section": "교내식당",
+      "category": "food"
+    },
+    {
+      "internalId": 242,
+      "kind": "F",
+      "name": "웰스토리 (경영관 B1층 D-Flex)",
+      "number": "6",
+      "lat": 37.55703001008748,
+      "lon": 127.00293691077678,
+      "section": "교내식당",
+      "category": "food"
+    },
+    {
+      "internalId": 3,
+      "kind": "F",
+      "name": "웰스토리 (기숙사 1층)",
+      "number": "7",
+      "lat": 37.55844459622606,
+      "lon": 126.99804768136305,
+      "section": "교내식당",
+      "category": "food"
+    },
+    {
+      "internalId": 341,
+      "kind": "F",
+      "name": "북촌손만두",
+      "number": "8",
+      "lat": 37.55839053310779,
+      "lon": 126.9978581099415,
+      "section": "교내식당",
+      "category": "food"
+    },
+    {
+      "internalId": 342,
+      "kind": "F",
+      "name": "유니네서 밥 먹고 가자",
+      "number": "9",
+      "lat": 37.55828466306589,
+      "lon": 126.99770532314434,
+      "section": "교내식당",
+      "category": "food"
+    },
+    {
+      "internalId": 261,
+      "kind": "F",
+      "name": "리김밥",
+      "number": "10",
+      "lat": 37.556858820155114,
+      "lon": 127.00295388038212,
+      "section": "교내식당",
+      "category": "food"
+    },
+    {
+      "internalId": 7,
+      "kind": "F",
+      "name": "가온누리 카페",
+      "number": "1",
+      "lat": 37.5582396338177,
+      "lon": 126.99936903498039,
+      "section": "교내 카페",
+      "category": "food"
+    },
+    {
+      "internalId": 8,
+      "kind": "F",
+      "name": "메가MGC커피",
+      "number": "2",
+      "lat": 37.55707732887751,
+      "lon": 127.00217863461295,
+      "section": "교내 카페",
+      "category": "food"
+    },
+    {
+      "internalId": 241,
+      "kind": "F",
+      "name": "컴포즈커피",
+      "number": "3",
+      "lat": 37.55986592718369,
+      "lon": 126.99861920348924,
+      "section": "교내 카페",
+      "category": "food"
+    },
+    {
+      "internalId": 10,
+      "kind": "F",
+      "name": "카페 ING 혜화관",
+      "number": "4",
+      "lat": 37.55729132328178,
+      "lon": 127.00172310684876,
+      "section": "교내 카페",
+      "category": "food"
+    },
+    {
+      "internalId": 11,
+      "kind": "F",
+      "name": "카페 ING 본관",
+      "number": "5",
+      "lat": 37.5588207781165,
+      "lon": 126.99963499946332,
+      "section": "교내 카페",
+      "category": "food"
+    },
+    {
+      "internalId": 281,
+      "kind": "F",
+      "name": "NOMALO caffee&bakery",
+      "number": "6",
+      "lat": 37.55828466306589,
+      "lon": 126.99770532314434,
+      "section": "교내 카페",
+      "category": "food"
+    },
+    {
+      "internalId": 301,
+      "kind": "F",
+      "name": "포트캔커피",
+      "number": "7",
+      "lat": 37.557093115935594,
+      "lon": 126.99965764306002,
+      "section": "교내 카페",
+      "category": "food"
+    },
+    {
+      "internalId": 243,
+      "kind": "F",
+      "name": "동국커피",
+      "number": "8",
+      "lat": 37.55703001008748,
+      "lon": 127.00293691077678,
+      "section": "교내 카페",
+      "category": "food"
+    },
+    {
+      "internalId": 13,
+      "kind": "F",
+      "name": "법학관 쿱스켓 편의점",
+      "number": "1",
+      "lat": 37.5579850997488,
+      "lon": 127.00097615332425,
+      "section": "편의점",
+      "category": "shop"
+    },
+    {
+      "internalId": 14,
+      "kind": "F",
+      "name": "문화관 쿱스켓 편의점",
+      "number": "2",
+      "lat": 37.55793776181099,
+      "lon": 127.00305861181401,
+      "section": "편의점",
+      "category": "shop"
+    },
+    {
+      "internalId": 15,
+      "kind": "F",
+      "name": "학림관 쿱스켓 편의점",
+      "number": "3",
+      "lat": 37.56035697734879,
+      "lon": 126.9994595617533,
+      "section": "편의점",
+      "category": "shop"
+    },
+    {
+      "internalId": 16,
+      "kind": "F",
+      "name": "중앙도서관 쿱스켓 편의점",
+      "number": "4",
+      "lat": 37.55805943356743,
+      "lon": 126.99923322372854,
+      "section": "편의점",
+      "category": "shop"
+    },
+    {
+      "internalId": 17,
+      "kind": "F",
+      "name": "상록원 쿱스켓 편의점",
+      "number": "5",
+      "lat": 37.556924178985334,
+      "lon": 126.9996802789514,
+      "section": "편의점",
+      "category": "shop"
+    },
+    {
+      "internalId": 18,
+      "kind": "F",
+      "name": "혜화관 쿱스켓 편의점",
+      "number": "6",
+      "lat": 37.557617934147395,
+      "lon": 127.0017683850263,
+      "section": "편의점",
+      "category": "shop"
+    },
+    {
+      "internalId": 19,
+      "kind": "F",
+      "name": "원흥관 쿱스켓 편의점",
+      "number": "7",
+      "lat": 37.55882978383332,
+      "lon": 126.99893329287681,
+      "section": "편의점",
+      "category": "shop"
+    },
+    {
+      "internalId": 20,
+      "kind": "F",
+      "name": "CU 동국대 기숙사점",
+      "number": "8",
+      "lat": 37.55841982127404,
+      "lon": 126.99820330155941,
+      "section": "편의점",
+      "category": "shop"
+    },
+    {
+      "internalId": 262,
+      "kind": "F",
+      "name": "경영관 이마트24 편의점",
+      "number": "9",
+      "lat": 37.556858820155114,
+      "lon": 127.00295388038212,
+      "section": "편의점",
+      "category": "shop"
+    },
+    {
+      "internalId": 22,
+      "kind": "F",
+      "name": "라온 PLACE",
+      "number": "1",
+      "lat": 37.55819002588888,
+      "lon": 127.00359621528315,
+      "section": "라운지",
+      "category": "lounge"
+    },
+    {
+      "internalId": 23,
+      "kind": "F",
+      "name": "능금사랑",
+      "number": "2",
+      "lat": 37.55744673122553,
+      "lon": 127.0025096862873,
+      "section": "라운지",
+      "category": "lounge"
+    },
+    {
+      "internalId": 24,
+      "kind": "F",
+      "name": "사회과학관 I-SPACE",
+      "number": "3",
+      "lat": 37.55761116275422,
+      "lon": 127.00253232712839,
+      "section": "라운지",
+      "category": "lounge"
+    },
+    {
+      "internalId": 25,
+      "kind": "F",
+      "name": "비즈마루",
+      "number": "4",
+      "lat": 37.556836300403226,
+      "lon": 127.00273884612017,
+      "section": "라운지",
+      "category": "lounge"
+    },
+    {
+      "internalId": 26,
+      "kind": "F",
+      "name": "혜화관 KB동국회 라운지",
+      "number": "5",
+      "lat": 37.55798959196778,
+      "lon": 127.00199191878693,
+      "section": "라운지",
+      "category": "lounge"
+    },
+    {
+      "internalId": 27,
+      "kind": "F",
+      "name": "보덕열람실",
+      "number": "6",
+      "lat": 37.55803014708321,
+      "lon": 127.00124494991661,
+      "section": "라운지",
+      "category": "lounge"
+    },
+    {
+      "internalId": 28,
+      "kind": "F",
+      "name": "명진 라운지",
+      "number": "7",
+      "lat": 37.55784770100744,
+      "lon": 126.99959539226363,
+      "section": "라운지",
+      "category": "lounge"
+    },
+    {
+      "internalId": 29,
+      "kind": "F",
+      "name": "마실 라운지",
+      "number": "8",
+      "lat": 37.55803014925296,
+      "lon": 126.99898140461369,
+      "section": "라운지",
+      "category": "lounge"
+    },
+    {
+      "internalId": 30,
+      "kind": "F",
+      "name": "원흥관 I-SPACE",
+      "number": "9",
+      "lat": 37.55916539936425,
+      "lon": 126.99840983529944,
+      "section": "라운지",
+      "category": "lounge"
+    },
+    {
+      "internalId": 31,
+      "kind": "F",
+      "name": "공휴라운지 샘",
+      "number": "10",
+      "lat": 37.56034121045634,
+      "lon": 126.99959820829916,
+      "section": "라운지",
+      "category": "lounge"
+    },
+    {
+      "internalId": 32,
+      "kind": "F",
+      "name": "학생회관 I-SPACE",
+      "number": "11",
+      "lat": 37.56016099995562,
+      "lon": 126.99833058779899,
+      "section": "라운지",
+      "category": "lounge"
+    },
+    {
+      "internalId": 201,
+      "kind": "F",
+      "name": "고순청세미나실",
+      "number": "1",
+      "lat": 37.557617934147395,
+      "lon": 127.0017683850263,
+      "section": "세미나실",
+      "category": "lounge"
+    },
+    {
+      "internalId": 202,
+      "kind": "F",
+      "name": "미래융합세미나실",
+      "number": "2",
+      "lat": 37.55789048302387,
+      "lon": 127.00194664532714,
+      "section": "세미나실",
+      "category": "lounge"
+    },
+    {
+      "internalId": 203,
+      "kind": "F",
+      "name": "덕암세미나실",
+      "number": "3",
+      "lat": 37.55789496273709,
+      "lon": 127.00312368687446,
+      "section": "세미나실",
+      "category": "lounge"
+    },
+    {
+      "internalId": 204,
+      "kind": "F",
+      "name": "초허당세미나실",
+      "number": "4",
+      "lat": 37.557512042543074,
+      "lon": 127.002982200288,
+      "section": "세미나실",
+      "category": "lounge"
+    },
+    {
+      "internalId": 205,
+      "kind": "F",
+      "name": "학명세미나실",
+      "number": "5",
+      "lat": 37.55797605397435,
+      "lon": 127.00306710166794,
+      "section": "세미나실",
+      "category": "lounge"
+    },
+    {
+      "internalId": 206,
+      "kind": "F",
+      "name": "다향관세미나실",
+      "number": "6",
+      "lat": 37.55870815351716,
+      "lon": 127.000350852701,
+      "section": "세미나실",
+      "category": "lounge"
+    },
+    {
+      "internalId": 33,
+      "kind": "F",
+      "name": "학술관 1층",
+      "number": "1",
+      "lat": 37.55790396156546,
+      "lon": 127.00351980700998,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 34,
+      "kind": "F",
+      "name": "문화관 1층",
+      "number": "2",
+      "lat": 37.557512042543074,
+      "lon": 127.002982200288,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 35,
+      "kind": "F",
+      "name": "사회과학관 2층",
+      "number": "3",
+      "lat": 37.557322845572514,
+      "lon": 127.00243894701026,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 36,
+      "kind": "F",
+      "name": "경영관 3층",
+      "number": "4",
+      "lat": 37.556858820155114,
+      "lon": 127.00295388038212,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 37,
+      "kind": "F",
+      "name": "혜화관 1층",
+      "number": "5",
+      "lat": 37.55789048302387,
+      "lon": 127.00194664532714,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 38,
+      "kind": "F",
+      "name": "법학관 1층",
+      "number": "6",
+      "lat": 37.55809772312363,
+      "lon": 127.0011204559368,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 122,
+      "kind": "F",
+      "name": "법학관 2층",
+      "number": "7",
+      "lat": 37.55803465296172,
+      "lon": 127.00115723760581,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 123,
+      "kind": "F",
+      "name": "법학관 3층",
+      "number": "8",
+      "lat": 37.557969329618494,
+      "lon": 127.0012590960514,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 39,
+      "kind": "F",
+      "name": "만해관 2층",
+      "number": "9",
+      "lat": 37.55747378478757,
+      "lon": 127.00084599376693,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 40,
+      "kind": "F",
+      "name": "명진관 1층",
+      "number": "10",
+      "lat": 37.557653987139496,
+      "lon": 127.00018391213135,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 41,
+      "kind": "F",
+      "name": "중앙도서관 전층",
+      "number": "11",
+      "lat": 37.557933293649015,
+      "lon": 126.99918795417366,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 42,
+      "kind": "F",
+      "name": "신공학관 3층",
+      "number": "12",
+      "lat": 37.558104477204786,
+      "lon": 126.99856547673933,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 102,
+      "kind": "F",
+      "name": "신공학관 9층",
+      "number": "13",
+      "lat": 37.55828467735671,
+      "lon": 126.99862489155105,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 43,
+      "kind": "F",
+      "name": "과학관 1층",
+      "number": "14",
+      "lat": 37.55737467807378,
+      "lon": 126.99990662957416,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 44,
+      "kind": "F",
+      "name": "학림관 1층",
+      "number": "15",
+      "lat": 37.56033670608379,
+      "lon": 126.99986984213292,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 124,
+      "kind": "F",
+      "name": "학림관 2층",
+      "number": "16",
+      "lat": 37.56024660646023,
+      "lon": 127.00003395418533,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 45,
+      "kind": "F",
+      "name": "원흥관 3층",
+      "number": "17",
+      "lat": 37.55862705908502,
+      "lon": 126.9988908539538,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 46,
+      "kind": "F",
+      "name": "학생회관 2층",
+      "number": "18",
+      "lat": 37.559974045116135,
+      "lon": 126.99848055574239,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 47,
+      "kind": "F",
+      "name": "정보문화관 P동 3층",
+      "number": "19",
+      "lat": 37.55967671827378,
+      "lon": 126.99865881989537,
+      "section": "프린터기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 48,
+      "kind": "F",
+      "name": "문화관 1층",
+      "number": "1",
+      "lat": 37.55797605397435,
+      "lon": 127.00306710166794,
+      "section": "무인발급기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 49,
+      "kind": "F",
+      "name": "혜화관 1층",
+      "number": "2",
+      "lat": 37.5574489971064,
+      "lon": 127.00177121044361,
+      "section": "무인발급기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 50,
+      "kind": "F",
+      "name": "중앙도서관 입구",
+      "number": "3",
+      "lat": 37.55802114160584,
+      "lon": 126.99930113047185,
+      "section": "무인발급기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 321,
+      "kind": "F",
+      "name": "신공학관 9층",
+      "number": "4",
+      "lat": 37.55828467735671,
+      "lon": 126.99862489155105,
+      "section": "무인발급기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 52,
+      "kind": "F",
+      "name": "본관 3층 CS센터",
+      "number": "5",
+      "lat": 37.55875770812861,
+      "lon": 126.99957841058819,
+      "section": "무인발급기",
+      "category": "amenity"
+    },
+    {
+      "internalId": 53,
+      "kind": "F",
+      "name": "사회과학관 2층",
+      "number": "1",
+      "lat": 37.55738366265952,
+      "lon": 127.00245026662122,
+      "section": "복사실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 54,
+      "kind": "F",
+      "name": "정보문화관 3층",
+      "number": "2",
+      "lat": 37.55965644450138,
+      "lon": 126.99854564053378,
+      "section": "복사실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 55,
+      "kind": "F",
+      "name": "중앙도서관 B1층",
+      "number": "3",
+      "lat": 37.558095471770166,
+      "lon": 126.99900686863137,
+      "section": "복사실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 57,
+      "kind": "F",
+      "name": "학림관 B1층",
+      "number": "4",
+      "lat": 37.56032769573033,
+      "lon": 126.99967177585296,
+      "section": "복사실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 58,
+      "kind": "F",
+      "name": "학술문화관",
+      "number": "1",
+      "lat": 37.557789094274625,
+      "lon": 127.00317178263778,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 59,
+      "kind": "F",
+      "name": "경영관",
+      "number": "2",
+      "lat": 37.55807069534833,
+      "lon": 127.00086580654755,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 60,
+      "kind": "F",
+      "name": "법학만해관",
+      "number": "3",
+      "lat": 37.55719669231765,
+      "lon": 127.00302745812223,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 61,
+      "kind": "F",
+      "name": "중앙도서관",
+      "number": "4",
+      "lat": 37.55796032364419,
+      "lon": 126.99919927159627,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 62,
+      "kind": "F",
+      "name": "정보문화관 P동",
+      "number": "5",
+      "lat": 37.559471740662225,
+      "lon": 126.9985909159021,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 63,
+      "kind": "F",
+      "name": "정보문화관 Q동",
+      "number": "6",
+      "lat": 37.55980961114486,
+      "lon": 126.99833059563896,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 64,
+      "kind": "F",
+      "name": "신공학관",
+      "number": "7",
+      "lat": 37.55835900969193,
+      "lon": 126.99863054907317,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 65,
+      "kind": "F",
+      "name": "과학관",
+      "number": "8",
+      "lat": 37.55736341545816,
+      "lon": 126.99979062392504,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 66,
+      "kind": "F",
+      "name": "다향관",
+      "number": "9",
+      "lat": 37.55870139555685,
+      "lon": 127.00048666660581,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 67,
+      "kind": "F",
+      "name": "본관",
+      "number": "10",
+      "lat": 37.558658597657036,
+      "lon": 126.99939732600149,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 68,
+      "kind": "F",
+      "name": "사회과학관",
+      "number": "11",
+      "lat": 37.55724400473687,
+      "lon": 127.00260587915288,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 69,
+      "kind": "F",
+      "name": "혜화관",
+      "number": "12",
+      "lat": 37.5574489971064,
+      "lon": 127.00177121044361,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 70,
+      "kind": "F",
+      "name": "명진관",
+      "number": "13",
+      "lat": 37.55775534934865,
+      "lon": 126.99982457588324,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 71,
+      "kind": "F",
+      "name": "학림관",
+      "number": "14",
+      "lat": 37.56034346278585,
+      "lon": 126.99955293598138,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 72,
+      "kind": "F",
+      "name": "원흥관",
+      "number": "15",
+      "lat": 37.558516687941,
+      "lon": 126.99900403359085,
+      "section": "화장실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 73,
+      "kind": "F",
+      "name": "원흥관 F동 3층",
+      "number": "1",
+      "lat": 37.55851668575589,
+      "lon": 126.99877201868875,
+      "section": "샤워실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 74,
+      "kind": "F",
+      "name": "신공학관 5층",
+      "number": "2",
+      "lat": 37.55826440417804,
+      "lon": 126.9985626442329,
+      "section": "샤워실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 75,
+      "kind": "F",
+      "name": "신공학관 7층",
+      "number": "3",
+      "lat": 37.55824638568368,
+      "lon": 126.99868713993042,
+      "section": "샤워실",
+      "category": "amenity"
+    },
+    {
+      "internalId": 76,
+      "kind": "F",
+      "name": "신한은행",
+      "number": "1",
+      "lat": 37.55760443178495,
+      "lon": 127.00039045934336,
+      "section": "은행",
+      "category": "bank"
+    },
+    {
+      "internalId": 77,
+      "kind": "F",
+      "name": "신한은행 365 ATM 남산학사",
+      "number": "2",
+      "lat": 37.558390541130855,
+      "lon": 126.99835892175152,
+      "section": "은행",
+      "category": "bank"
+    },
+    {
+      "internalId": 78,
+      "kind": "F",
+      "name": "신한은행 365 ATM 사회과학관",
+      "number": "3",
+      "lat": 37.557570617692626,
+      "lon": 127.00254081399903,
+      "section": "은행",
+      "category": "bank"
+    },
+    {
+      "internalId": 79,
+      "kind": "F",
+      "name": "신한은행 365 ATM 학림관",
+      "number": "4",
+      "lat": 37.56026012140235,
+      "lon": 126.99993775064904,
+      "section": "은행",
+      "category": "bank"
+    },
+    {
+      "internalId": 80,
+      "kind": "F",
+      "name": "KB 국민은행",
+      "number": "5",
+      "lat": 37.55766073070218,
+      "lon": 127.0018221449732,
+      "section": "은행",
+      "category": "bank"
+    },
+    {
+      "internalId": 81,
+      "kind": "F",
+      "name": "KB국민은행 ATM",
+      "number": "6",
+      "lat": 37.55767874814413,
+      "lon": 127.00197776342073,
+      "section": "은행",
+      "category": "bank"
+    },
+    {
+      "internalId": 161,
+      "kind": "F",
+      "name": "가온누리 카페",
+      "number": "1",
+      "lat": 37.5582396338177,
+      "lon": 126.99936903498039,
+      "section": "기념품샵",
+      "category": "shop"
+    },
+    {
+      "internalId": 82,
+      "kind": "F",
+      "name": "서점",
+      "number": "1",
+      "lat": 37.557976090318114,
+      "lon": 126.99909175310334,
+      "section": "기타",
+      "category": "other"
+    },
+    {
+      "internalId": 181,
+      "kind": "F",
+      "name": "상록원 문구점",
+      "number": "2",
+      "lat": 37.55687011891781,
+      "lon": 126.99960671510046,
+      "section": "기타",
+      "category": "other"
+    },
+    {
+      "internalId": 83,
+      "kind": "F",
+      "name": "우체국",
+      "number": "3",
+      "lat": 37.55750757475431,
+      "lon": 127.00033104118872,
+      "section": "기타",
+      "category": "other"
+    },
+    {
+      "internalId": 84,
+      "kind": "F",
+      "name": "우산 대여 서비스",
+      "number": "4",
+      "lat": 37.55866535609203,
+      "lon": 126.99962934131015,
+      "section": "기타",
+      "category": "other"
+    },
+    {
+      "internalId": 85,
+      "kind": "F",
+      "name": "휴대폰 충전 서비스 (1시간)",
+      "number": "5",
+      "lat": 37.55865184133559,
+      "lon": 126.99970007775552,
+      "section": "기타",
+      "category": "other"
+    },
+    {
+      "internalId": 86,
+      "kind": "F",
+      "name": "팩스/스캔 서비스",
+      "number": "6",
+      "lat": 37.55872392122595,
+      "lon": 126.99975100770813,
+      "section": "기타",
+      "category": "other"
+    },
+    {
+      "internalId": 87,
+      "kind": "F",
+      "name": "건강증진센터",
+      "number": "7",
+      "lat": 37.55833649176957,
+      "lon": 126.99953031242676,
+      "section": "기타",
+      "category": "other"
+    }
+  ]
+}

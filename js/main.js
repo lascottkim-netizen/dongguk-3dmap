@@ -720,7 +720,10 @@ function addData(base) {
   });
 
   map.addLayer({id:"transit-stations",type:"circle",source:"transit-landmarks",paint:{"circle-radius":7,"circle-color":"#e78237","circle-stroke-color":"#fff","circle-stroke-width":2}});
-  map.addLayer({id:"transit-names",type:"symbol",source:"transit-landmarks",layout:{"text-field":["get","name"],"text-size":14,"text-offset":[0,1.2],"text-anchor":"top"},paint:{"text-color":"#75431d","text-halo-color":"#fff","text-halo-width":2}});
+  for (const [name,coords] of [["동대입구역",[127.0054,37.5591]],["충무로역",[126.9940,37.5613]]]) {
+    const el=document.createElement("div");el.textContent="Ⓜ "+name;el.style.cssText="background:#fff8ed;border:1px solid #d78b40;border-radius:7px;padding:4px 8px;font:bold 12px sans-serif;color:#75431d;white-space:nowrap;pointer-events:none";
+    new maplibregl.Marker({element:el,anchor:"top",offset:[0,9]}).setLngLat(coords).addTo(map);
+  }
   const scale = document.querySelector(".maplibregl-ctrl-scale");
   if (scale) $("scale-slot").append(scale);
 }

@@ -35,7 +35,7 @@ const LOOKS = {
     roof: "temple",
     floors: 1,
     eave: 4.6,
-    rise: 5.6,
+    rise: 2.9,
     hall: [17.5, 11.5],
     note: "정각원은 경희궁 숭정전을 옮긴 조선 후기 목조 법당입니다. 대지는 문화재 면적과 비슷한 윤곽이고, 그 안에 팔작지붕 법당을 올려 두었습니다. 배치는 실측이 아닙니다.",
   },
@@ -278,6 +278,8 @@ class CampusLayer {
     for (const kind of ["elephants","centenary","bell"]) { const m=this.makeMonument(kind); if(m) this.models.push(m); }
     const field = this.makeField();
     if (field) this.models.push(field);
+    const plaza = this.makeField(true);
+    if (plaza) this.models.push(plaza);
     const bridge = this.makeBridge("w268231221", "w268782778");
     if (bridge) this.models.push(bridge);
     const cultureBridge=this.makeBridge("w270033366","w268782777");
@@ -289,8 +291,8 @@ class CampusLayer {
   makeModel(feature) {
     const ring = feature.geometry.coordinates[0];
     const origin = centroid(ring);
-    const samples = [origin, ...ring, ...ring.slice(1).map((p, i) => [(p[0] + ring[i][0]) / 2, (p[1] + ring[i][1]) / 2])].map(p => groundMeters(this.map, p, this.terrainOn)).filter(Number.isFinite);
-    const elevation = samples.length ? Math.max(...samples) : null;
+    const samples = terrainSamplePoints(ring).map(p => groundMeters(this.map, p, this.terrainOn)).filter(Number.isFinite);
+    const elevation = samples.length ? Math.max(...samples) + (this.terrainOn ? 0.15 : 0) : null;
     const foundationDepth = samples.length ? Math.max(2, elevation - Math.min(...samples) + 1) : 2;
     if (elevation == null) return null;
     const absolute = this.terrainOn ? elevation + (this.map.transform.elevation || 0) : 0;
@@ -386,11 +388,12 @@ class CampusLayer {
     return { id: feature.properties.id, origin, absolute, buffers };
   }
 
-  makeField() {
+  makeField(plaza = false) {
     const data = this.grounds;
-    if (!data?.fieldRing) return null;
-    const origin = centroid(data.fieldRing);
-    const points = [origin, ...data.fieldRing];
+    const outline = plaza ? data?.plazaRing : data?.fieldRing;
+    if (!outline) return null;
+    const origin = centroid(outline);
+    const points = terrainSamplePoints(outline);
     const heights = points.map(p => groundMeters(this.map,p,this.terrainOn)).filter(Number.isFinite);
     if (!heights.length) return null;
     const high = Math.max(...heights), low = Math.min(...heights);
@@ -398,14 +401,15 @@ class CampusLayer {
     const parts = new Map();
     const add = (name,mesh) => parts.set(name,(parts.get(name)||new Mesh()).merge(mesh));
     const localRing = ring => dedupe(toLocal(ring,origin).slice(0,-1));
-    const pad = localRing(data.fieldRing);
+    const pad = localRing(outline);
     const wallMesh = new Mesh();
     extrude(wallMesh,pad,-Math.max(1,high-low+1),0.12,"base",2);
     add("base",wallMesh);
     add("base",roofCap(pad,0.12));
     for (const f of data.polygons.features) {
       const kind = f.properties.kind;
-      if (!["track","turf"].includes(kind)) continue;
+      if (!(plaza ? ["court"] : ["track","turf"]).includes(kind)) continue;
+      if (!inside(centroidOf(localRing(f.geometry.coordinates[0])),pad)) continue;
       const ring = localRing(f.geometry.coordinates[0]);
       add(kind==="track"?"fieldtrack":"fieldgrass",roofCap(ring,kind==="track"?0.16:0.20));
     }
@@ -415,13 +419,14 @@ class CampusLayer {
       const line = toLocal(f.geometry.coordinates,origin);
       for (let i=1;i<line.length;i++) {
         const a=line[i-1],b=line[i],len=Math.hypot(b.x-a.x,b.y-a.y);
+        if(!inside({x:(a.x+b.x)/2,y:(a.y+b.y)/2},pad)) continue;
         if(len<0.01) continue;
         const x=-(b.y-a.y)/len*0.10,y=(b.x-a.x)/len*0.10;
         face(stripes,[{x:a.x+x,y:a.y+y,z:0.24},{x:b.x+x,y:b.y+y,z:0.24},{x:b.x-x,y:b.y-y,z:0.24},{x:a.x-x,y:a.y-y,z:0.24}]);
       }
     }
     add("fieldline",stripes);
-    return {id:"sports-field-model",origin,absolute,buffers:[...parts].filter(([,m])=>m.idx.length).map(([name,m])=>({name,...upload(this.gl,m),count:m.idx.length}))};
+    return {id:plaza?"manhae-plaza-model":"sports-field-model",origin,absolute,buffers:[...parts].filter(([,m])=>m.idx.length).map(([name,m])=>({name,...upload(this.gl,m),count:m.idx.length}))};
   }
 
   makeBridge(idA,idB) {
@@ -559,6 +564,20 @@ class CampusLayer {
     gl.disableVertexAttribArray(1);
     gl.disableVertexAttribArray(2);
   }
+}
+
+function terrainSamplePoints(ring) {
+  const origin=centroid(ring), local=toLocal(ring,origin), result=[origin,...ring];
+  const add=(x,y)=>result.push([origin[0]+x/M_LON,origin[1]+y/M_LAT]);
+  for(let i=1;i<local.length;i++){
+    const a=local[i-1],b=local[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/5));
+    for(let j=1;j<n;j++)add(a.x+(b.x-a.x)*j/n,a.y+(b.y-a.y)*j/n);
+  }
+  const xs=local.map(p=>p.x),ys=local.map(p=>p.y);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  const step=Math.max(5,Math.max(maxX-minX,maxY-minY)/20);
+  for(let x=minX;x<=maxX;x+=step)for(let y=minY;y<=maxY;y+=step)if(inside({x,y},local))add(x,y);
+  return result;
 }
 
 function groundMeters(map, lngLat, terrainOn) {
@@ -875,10 +894,12 @@ function hipRoof(ring, z0, z1) {
   const D = p(-length, width, z0);
   const R0 = p(-ridge, 0, z1);
   const R1 = p(ridge, 0, z1);
-  face(mesh, [A, B, R1, R0]);
-  face(mesh, [D, R0, R1, C]);
-  face(mesh, [A, R0, D]);
-  face(mesh, [B, C, R1]);
+  const edges=[[A,B,R0,R1],[D,C,R0,R1],[A,D,R0,R0],[B,C,R1,R1]];
+  const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*Math.pow(t,1.65)});
+  for(const [a,b,c,d] of edges)for(let i=0;i<10;i++){
+    const t=i/10,u=(i+1)/10;
+    face(mesh,[lerp(a,c,t),lerp(b,d,t),lerp(b,d,u),lerp(a,c,u)]);
+  }
   const skirt = z0 - 0.45;
   face(mesh, [p(-length - 0.7, -width - 0.7, skirt), p(length + 0.7, -width - 0.7, skirt), B, A]);
   face(mesh, [p(length + 0.7, width + 0.7, skirt), p(-length - 0.7, width + 0.7, skirt), D, C]);

@@ -34,20 +34,20 @@ class CityLayer {
     this.gl = gl;
     this.program = program(gl, VERTEX, FRAGMENT);
     this.textures = {
-      warm: solidTexture(gl, "#e6ddd0"),
-      cool: solidTexture(gl, "#e2e7ec"),
-      mist: solidTexture(gl, "#e8e3d6"),
-      sand: solidTexture(gl, "#e7d8c6"),
-      stone: solidTexture(gl, "#e3e6e2"),
-      roofwarm: solidTexture(gl, "#d2bc96"),
-      roofcool: solidTexture(gl, "#c3d2dc"),
-      roofmist: solidTexture(gl, "#d9cbb0"),
-      roofsand: solidTexture(gl, "#c9b08a"),
-      roofstone: solidTexture(gl, "#c5cfc8"),
-      lid: solidTexture(gl, "#c9b49a"),
-      lidedge: solidTexture(gl, "#b7a488"),
-      trim: solidTexture(gl, "#9a846c"),
-      base: solidTexture(gl, "#c3b49f"),
+      warm: solidTexture(gl, "#d9dcdf"),
+      cool: solidTexture(gl, "#d9dcdf"),
+      mist: solidTexture(gl, "#d9dcdf"),
+      sand: solidTexture(gl, "#d9dcdf"),
+      stone: solidTexture(gl, "#d9dcdf"),
+      roofwarm: solidTexture(gl, "#c9cdd1"),
+      roofcool: solidTexture(gl, "#c9cdd1"),
+      roofmist: solidTexture(gl, "#c9cdd1"),
+      roofsand: solidTexture(gl, "#c9cdd1"),
+      roofstone: solidTexture(gl, "#c9cdd1"),
+      lid: solidTexture(gl, "#c9cdd1"),
+      lidedge: solidTexture(gl, "#c9cdd1"),
+      trim: solidTexture(gl, "#c9cdd1"),
+      base: solidTexture(gl, "#c9cdd1"),
     };
     this.uMatrix = gl.getUniformLocation(this.program, "uMatrix");
     this.uDrop = gl.getUniformLocation(this.program, "uDrop");

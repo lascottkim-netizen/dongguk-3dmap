@@ -339,6 +339,21 @@ class CampusLayer {
       extrude(parapet, outset(cleaned, rim), look.eave - 0.12, look.eave + lip, "cornice", lip + 0.12, true);
       add("cornice", parapet);
       const roofZ = gabled ? look.eave + 0.16 : look.eave + lip - 0.32;
+      // Modest rooftop equipment adds scale without claiming surveyed details.
+      if (!gabled && look.roof !== "garden" && !look.penthouse && look.eave > 10) {
+        const box = obb(cleaned);
+        if (box) {
+          const l = Math.min(5, (box.maxU-box.minU)*0.22);
+          const w = Math.min(3, (box.maxV-box.minV)*0.22);
+          const unit = rectangle(box,l,w);
+          if (l>1 && w>1 && unit.every(p=>inside(p,cleaned))) {
+            const equipment = new Mesh();
+            extrude(equipment,unit,roofZ,roofZ+1.1,"metal",1.1,true);
+            add("metal",equipment);
+            add("roofcool",roofCap(unit,roofZ+1.1));
+          }
+        }
+      }
       add(roofName, roofCap(cleaned, roofZ));
       if (look.roof === "gable" || look.roof === "gables") add(roofName, gableEnds(cleaned, look));
       if (look.tower) {

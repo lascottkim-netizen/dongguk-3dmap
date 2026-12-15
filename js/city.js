@@ -34,11 +34,11 @@ class CityLayer {
     this.gl = gl;
     this.program = program(gl, VERTEX, FRAGMENT);
     this.textures = {
-      warm: facadeTexture(gl, "#e6ddd0"),
-      cool: facadeTexture(gl, "#e2e7ec"),
-      mist: facadeTexture(gl, "#e8e3d6"),
-      sand: facadeTexture(gl, "#e7d8c6"),
-      stone: facadeTexture(gl, "#e3e6e2"),
+      warm: solidTexture(gl, "#e6ddd0"),
+      cool: solidTexture(gl, "#e2e7ec"),
+      mist: solidTexture(gl, "#e8e3d6"),
+      sand: solidTexture(gl, "#e7d8c6"),
+      stone: solidTexture(gl, "#e3e6e2"),
       roofwarm: solidTexture(gl, "#d2bc96"),
       roofcool: solidTexture(gl, "#c3d2dc"),
       roofmist: solidTexture(gl, "#d9cbb0"),
@@ -291,8 +291,8 @@ function extrudeBuilding(ring, height, map, terrainOn) {
   cx /= local.length;
   cy /= local.length;
   const skirt = local.map((point) => shiftOut(point, cx, cy, 0.12));
-  const capOut = tall ? 1.15 : 0.24;
-  const capRise = tall ? 1.15 : 0.48;
+  const capOut = 0;
+  const capRise = 0.12;
   const cap = local.map((point) => shiftOut(point, cx, cy, capOut));
   for (let i = 0; i < local.length; i += 1) {
     const a = local[i];

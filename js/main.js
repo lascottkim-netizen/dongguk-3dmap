@@ -388,6 +388,11 @@ function addData(base) {
   });
   map.addSource("entrances", { type: "geojson", data: `${base}data/entrances.geojson` });
   map.addSource("route", { type: "geojson", data: emptyCollection() });
+  map.addSource("transit-landmarks",{type:"geojson",data:{type:"FeatureCollection",features:[
+    {type:"Feature",properties:{name:"동대입구역",line:"3"},geometry:{type:"Point",coordinates:[127.0054,37.5591]}},
+    {type:"Feature",properties:{name:"충무로역",line:"3·4"},geometry:{type:"Point",coordinates:[126.9940,37.5613]}}
+  ]}});
+
 
   map.addLayer({
     id: "hillshade",
@@ -714,6 +719,8 @@ function addData(base) {
     layout: { "line-cap": "butt", "line-join": "round" },
   });
 
+  map.addLayer({id:"transit-stations",type:"circle",source:"transit-landmarks",paint:{"circle-radius":7,"circle-color":"#e78237","circle-stroke-color":"#fff","circle-stroke-width":2}});
+  map.addLayer({id:"transit-names",type:"symbol",source:"transit-landmarks",layout:{"text-field":["get","name"],"text-size":14,"text-offset":[0,1.2],"text-anchor":"top"},paint:{"text-color":"#75431d","text-halo-color":"#fff","text-halo-width":2}});
   const scale = document.querySelector(".maplibregl-ctrl-scale");
   if (scale) $("scale-slot").append(scale);
 }

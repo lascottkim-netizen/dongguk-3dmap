@@ -68,6 +68,19 @@ export function buildGrounds(land) {
     } else if (feature.properties.kind === "plaza") {
       plazaRing = ring;
       polygons.push(polygon("plaza", ring));
+      const frame=frameOf(ring);
+      const L=Math.min(14,frame.halfL-2), W=Math.min(7.5,frame.halfW-2);
+      if(L>5&&W>3){
+        polygons.push(polygon("court",rect(frame,0,0,L,W)));
+        lines.push(polyline("mark",rect(frame,0,0,L-.25,W-.25)));
+        lines.push(polyline("mark",[local(frame,0,-W),local(frame,0,W)]));
+        lines.push(polyline("mark",circleLine(frame,0,0,1.8)));
+        for(const end of [-1,1]){
+          lines.push(polyline("mark",rect(frame,end*(L-2.9),0,2.9,2.45)));
+          const arc=Array.from({length:25},(_,i)=>{const a=-Math.PI/2+Math.PI*i/24;return local(frame,end*(L-1.575-6.25*Math.cos(a)),6.25*Math.sin(a));});
+          if(L>10&&W>6.3)lines.push(polyline("mark",arc));
+        }
+      }
     }
   }
   const forum = addCentralCourt(polygons, lines, land);

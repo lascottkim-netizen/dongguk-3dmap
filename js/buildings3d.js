@@ -198,6 +198,7 @@ class CampusLayer {
     this.built = false;
     this.terrainOn = true;
     this.models = [];
+    this.grounds = null;
   }
 
   setTerrain(on) {
@@ -206,6 +207,12 @@ class CampusLayer {
     this.built = false;
     this.tryBuild();
     if (this.map) this.map.triggerRepaint();
+  }
+
+  setGrounds(grounds) {
+    this.grounds = grounds;
+    this.built = false;
+    this.tryBuild();
   }
 
   setSelected(id) {
@@ -230,6 +237,9 @@ class CampusLayer {
       sandstone: texture(gl, paintSandstone),
       temple: texture(gl, paintTemple),
       templepost: texture(gl, (g,w,h) => { g.fillStyle = "#9e4538"; g.fillRect(0,0,w,h); }),
+      fieldgrass: texture(gl, (g,w,h) => { g.fillStyle="#70b978"; g.fillRect(0,0,w,h); }),
+      fieldtrack: texture(gl, (g,w,h) => { g.fillStyle="#cc806b"; g.fillRect(0,0,w,h); }),
+      fieldline: texture(gl, (g,w,h) => { g.fillStyle="#fff9e9"; g.fillRect(0,0,w,h); }),
       bronze: texture(gl, (g,w,h) => { g.fillStyle = "#82764e"; g.fillRect(0,0,w,h); }),
       metal: texture(gl, paintMetal),
       tile: texture(gl, paintTile),
@@ -259,9 +269,14 @@ class CampusLayer {
     if (this.terrainOn && (!this.map.getTerrain() || (this.map.transform.elevation || 0) < 12)) return;
     const probe = centroid(this.features[0].geometry.coordinates[0]);
     if (groundMeters(this.map, probe, this.terrainOn) == null) return;
+    for (const model of this.models) for (const part of model.buffers) for (const key of ["pos","nrm","uv","idx"]) this.gl.deleteBuffer(part[key]);
     this.models = this.features.map((feature) => this.makeModel(feature)).filter(Boolean);
     const statue = this.makeStatue();
     if (statue) this.models.push(statue);
+    const field = this.makeField();
+    if (field) this.models.push(field);
+    const bridge = this.makeBridge("w268231221", "w268782778");
+    if (bridge) this.models.push(bridge);
     this.built = this.models.length > 0;
     if (this.built) this.map.triggerRepaint();
   }
@@ -349,6 +364,69 @@ class CampusLayer {
       buffers.push({ name, ...upload(this.gl, mesh), count: mesh.idx.length });
     }
     return { id: feature.properties.id, origin, absolute, buffers };
+  }
+
+  makeField() {
+    const data = this.grounds;
+    if (!data?.fieldRing) return null;
+    const origin = centroid(data.fieldRing);
+    const points = [origin, ...data.fieldRing];
+    const heights = points.map(p => groundMeters(this.map,p,this.terrainOn)).filter(Number.isFinite);
+    if (!heights.length) return null;
+    const high = Math.max(...heights), low = Math.min(...heights);
+    const absolute = this.terrainOn ? high + (this.map.transform.elevation || 0) : 0;
+    const parts = new Map();
+    const add = (name,mesh) => parts.set(name,(parts.get(name)||new Mesh()).merge(mesh));
+    const localRing = ring => dedupe(toLocal(ring,origin).slice(0,-1));
+    const pad = localRing(data.fieldRing);
+    const wallMesh = new Mesh();
+    extrude(wallMesh,pad,-Math.max(1,high-low+1),0.12,"base",2);
+    add("base",wallMesh);
+    add("base",roofCap(pad,0.12));
+    for (const f of data.polygons.features) {
+      const kind = f.properties.kind;
+      if (!["track","turf"].includes(kind)) continue;
+      const ring = localRing(f.geometry.coordinates[0]);
+      add(kind==="track"?"fieldtrack":"fieldgrass",roofCap(ring,kind==="track"?0.16:0.20));
+    }
+    const stripes = new Mesh();
+    for (const f of data.lines.features) {
+      if (!["mark","lane","curb"].includes(f.properties.kind)) continue;
+      const line = toLocal(f.geometry.coordinates,origin);
+      for (let i=1;i<line.length;i++) {
+        const a=line[i-1],b=line[i],len=Math.hypot(b.x-a.x,b.y-a.y);
+        if(len<0.01) continue;
+        const x=-(b.y-a.y)/len*0.10,y=(b.x-a.x)/len*0.10;
+        face(stripes,[{x:a.x+x,y:a.y+y,z:0.24},{x:b.x+x,y:b.y+y,z:0.24},{x:b.x-x,y:b.y-y,z:0.24},{x:a.x-x,y:a.y-y,z:0.24}]);
+      }
+    }
+    add("fieldline",stripes);
+    return {id:"sports-field-model",origin,absolute,buffers:[...parts].filter(([,m])=>m.idx.length).map(([name,m])=>({name,...upload(this.gl,m),count:m.idx.length}))};
+  }
+
+  makeBridge(idA,idB) {
+    // Jeonggak bridge: documented by Dongguk school news, 26764132.
+    // Endpoints and deck height are schematic, not a surveyed route.
+    const a=this.features.find(f=>f.properties.id===idA),b=this.features.find(f=>f.properties.id===idB);
+    if(!a||!b) return null;
+    const ar=a.geometry.coordinates[0],br=b.geometry.coordinates[0];
+    const origin=centroid(ar);
+    const aa=toLocal(ar,origin),bb=toLocal(br,origin);
+    let best=Infinity,p,q;
+    const nearest=(v,x,y)=>{const dx=y.x-x.x,dy=y.y-x.y,t=Math.max(0,Math.min(1,((v.x-x.x)*dx+(v.y-x.y)*dy)/(dx*dx+dy*dy||1)));return {x:x.x+t*dx,y:x.y+t*dy};};
+    const check=(v,w,flip)=>{const d=Math.hypot(v.x-w.x,v.y-w.y);if(d<best){best=d;p=flip?w:v;q=flip?v:w;}};
+    for(const v of aa) for(let i=1;i<bb.length;i++) check(v,nearest(v,bb[i-1],bb[i]),false);
+    for(const v of bb) for(let i=1;i<aa.length;i++) check(v,nearest(v,aa[i-1],aa[i]),true);
+    if(!p||best<1||best>70) return null;
+    const samples=Array.from({length:9},(_,i)=>groundMeters(this.map,[origin[0]+(p.x+(q.x-p.x)*i/8)/M_LON,origin[1]+(p.y+(q.y-p.y)*i/8)/M_LAT],this.terrainOn)).filter(Number.isFinite);
+    if(!samples.length) return null;
+    const absolute=this.terrainOn?Math.max(...samples)+(this.map.transform.elevation||0):0;
+    const ux=(q.x-p.x)/best,uy=(q.y-p.y)/best,nx=-uy,ny=ux;
+    const ring=[{x:p.x-ux+nx*1.2,y:p.y-uy+ny*1.2},{x:q.x+ux+nx*1.2,y:q.y+uy+ny*1.2},{x:q.x+ux-nx*1.2,y:q.y+uy-ny*1.2},{x:p.x-ux-nx*1.2,y:p.y-uy-ny*1.2}];
+    const deck=new Mesh();extrude(deck,ring,3.5,4,"base",1,true);deck.merge(roofCap(ring,4));
+    const rails=new Mesh();
+    for(const side of [-1,1]){const edge=[p,q].map(v=>({x:v.x+nx*side*1.1,y:v.y+ny*side*1.1}));wall(rails,edge[0],edge[1],4,4.9,[nx*side,ny*side,0],0,best/2,0,1);}
+    return {id:"jeonggak-bridge",origin,absolute,buffers:[["base",deck],["glass",rails]].map(([name,m])=>({name,...upload(this.gl,m),count:m.idx.length}))};
   }
 
   makeStatue() {

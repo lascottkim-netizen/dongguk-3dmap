@@ -240,6 +240,8 @@ class CampusLayer {
       fieldgrass: texture(gl, (g,w,h) => { g.fillStyle="#70b978"; g.fillRect(0,0,w,h); }),
       fieldtrack: texture(gl, (g,w,h) => { g.fillStyle="#cc806b"; g.fillRect(0,0,w,h); }),
       fieldline: texture(gl, (g,w,h) => { g.fillStyle="#fff9e9"; g.fillRect(0,0,w,h); }),
+      ivory: texture(gl,(g,w,h)=>{g.fillStyle="#e5dfca";g.fillRect(0,0,w,h);}),
+      gold: texture(gl,(g,w,h)=>{g.fillStyle="#b99a51";g.fillRect(0,0,w,h);}),
       bronze: texture(gl, (g,w,h) => { g.fillStyle = "#82764e"; g.fillRect(0,0,w,h); }),
       metal: texture(gl, paintMetal),
       tile: texture(gl, paintTile),
@@ -273,10 +275,13 @@ class CampusLayer {
     this.models = this.features.map((feature) => this.makeModel(feature)).filter(Boolean);
     const statue = this.makeStatue();
     if (statue) this.models.push(statue);
+    for (const kind of ["elephants","centenary","bell"]) { const m=this.makeMonument(kind); if(m) this.models.push(m); }
     const field = this.makeField();
     if (field) this.models.push(field);
     const bridge = this.makeBridge("w268231221", "w268782778");
     if (bridge) this.models.push(bridge);
+    const cultureBridge=this.makeBridge("w270033366","w268782777");
+    if(cultureBridge) this.models.push({...cultureBridge,id:"culture-social-bridge"});
     this.built = this.models.length > 0;
     if (this.built) this.map.triggerRepaint();
   }
@@ -466,7 +471,56 @@ class CampusLayer {
     };
     stack(stone, [[2.0,-0.3],[2.0,0.25],[1.65,0.25],[1.65,0.65],[1.3,0.65],[1.55,0.95],[1.15,1.25],[0.02,1.25]]);
     stack(bronze, [[1.12,1.25,0.72],[1.2,1.45,0.76],[0.85,1.75,0.58],[0.52,2.1,0.43],[0.63,2.65,0.38],[0.38,2.95,0.30],[0.23,3.05],[0.39,3.25],[0.43,3.6],[0.30,3.87],[0.12,3.95],[0.02,4.08]]);
+    // Rounded knees, shoulders, arms, hands, ears and ushnisha.
+    for(const side of [-1,1]){
+      sculptEllipsoid(bronze,side*0.67,0,1.66,0.68,0.66,0.30);
+      sculptEllipsoid(bronze,side*0.46,0,2.62,0.26,0.32,0.36);
+      sculptTube(bronze,[[side*0.52,0,2.64],[side*0.70,-0.08,2.23],[side*0.40,-0.40,1.93],[side*0.12,-0.50,1.92]],0.15);
+      sculptEllipsoid(bronze,side*0.40,0,3.44,0.10,0.15,0.24);
+    }
+    sculptEllipsoid(bronze,0,-0.35,3.48,0.10,0.12,0.14);
+    sculptEllipsoid(bronze,0,0,3.94,0.19,0.19,0.18);
     return {id:"b57", origin, absolute, buffers: [["plinth",stone],["bronze",bronze]].map(([name,mesh])=>({name,...upload(this.gl,mesh),count:mesh.idx.length}))};
+  }
+
+  makeMonument(kind) {
+    const spec={elephants:["b58",[127.000382,37.55822387]],centenary:["b56",[127.00089692129465,37.5573183623693]],bell:["bell",[127.00118835,37.55747603]]}[kind];
+    const [id,origin]=spec;
+    if(kind==="bell"){
+      const f=this.features.find(f=>f.properties.id==="w272537475");
+      if(!f)return null;
+      const c=centroid(f.geometry.coordinates[0]);origin[0]=c[0];origin[1]=c[1];
+    }
+    const g=groundMeters(this.map,origin,this.terrainOn);
+    if(g==null)return null;
+    const absolute=this.terrainOn?g+(this.map.transform.elevation||0):0;
+    const stone=new Mesh(),figure=new Mesh();
+    const box=(mesh,x,y,z,w,d,h)=>{const r=[{x:x-w/2,y:y-d/2},{x:x+w/2,y:y-d/2},{x:x+w/2,y:y+d/2},{x:x-w/2,y:y+d/2}];extrude(mesh,r,z,z+h,"base",h,true);mesh.merge(roofCap(r,z+h));};
+    if(kind==="elephants"){
+      box(stone,0,0,-0.25,7.7,4.3,0.65);
+      for(const [x,y,k] of [[-1.7,0,1],[1.25,0.2,0.83],[0.35,-1.25,0.52]]){
+        const z=0.4;
+        const E=(a,b,c,d,e,f)=>sculptEllipsoid(figure,x+a*k,y+b*k,z+c*k,d*k,e*k,f*k);
+        E(0,0,1.3,1.15,0.57,0.75);E(1.0,0,1.6,0.54,0.48,0.58);
+        for(const side of [-1,1]){
+          E(0.7,side*0.42,1.6,0.40,0.16,0.49);
+          for(const leg of [-0.65,0.65]) E(leg,side*0.32,0.55,0.23,0.23,0.57);
+        }
+        sculptTube(figure,[[1.32,0,1.55],[1.59,0,1.15],[1.67,0,0.62],[1.91,0,0.65]].map(([a,b,c])=>[x+a*k,y+b*k,z+c*k]),0.15*k);
+        sculptTube(figure,[[-1,0,1.4],[-1.35,0,1.1],[-1.45,0,0.7]].map(([a,b,c])=>[x+a*k,y+b*k,z+c*k]),0.06*k);
+      }
+    }else if(kind==="centenary"){
+      box(stone,0,0,-0.25,4.5,3.1,0.65);
+      box(stone,0,0,0.4,3.4,2.1,0.45);
+      box(figure,0,0,0.85,1.75,0.65,4.6);
+      box(stone,0,0,5.45,1.9,0.82,0.22);
+    }else{
+      // Bell inside the existing pavilion, not a second building.
+      sculptEllipsoid(figure,0,0,2.5,0.75,0.75,0.95);
+      sculptEllipsoid(figure,0,0,1.85,0.95,0.95,0.22);
+      sculptTube(figure,[[0,0,3.2],[0,0,4.2]],0.12);
+    }
+    return {id,origin,absolute,buffers:[["plinth",stone],[kind==="elephants"?"ivory":kind==="bell"?"bronze":"gold",figure]].filter(([,m])=>m.idx.length).map(([name,m])=>({name,...upload(this.gl,m),count:m.idx.length}))};
   }
 
   render(gl, matrix) {
@@ -778,6 +832,25 @@ function penthouse(ring, z) {
   extrude(walls, footprint, z, z + 2.4, "concrete", 2.4);
   roof.merge(roofCap(footprint, z + 2.4));
   return { walls, roof };
+}
+
+function sculptEllipsoid(mesh,x,y,z,rx,ry,rz){
+  const n=16,m=10;
+  const p=(i,j)=>{const a=2*Math.PI*i/n,b=-Math.PI/2+Math.PI*j/m;return {x:x+rx*Math.cos(b)*Math.cos(a),y:y+ry*Math.cos(b)*Math.sin(a),z:z+rz*Math.sin(b)};};
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++)face(mesh,[p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)]);
+}
+function sculptTube(mesh,points,r){
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],d=b.map((v,k)=>v-a[k]),l=Math.hypot(...d);
+    if(!l)continue;
+    const u=d.map(v=>v/l),ref=Math.abs(u[2])>.9?[1,0,0]:[0,0,1];
+    let v=[u[1]*ref[2]-u[2]*ref[1],u[2]*ref[0]-u[0]*ref[2],u[0]*ref[1]-u[1]*ref[0]];
+    const vn=Math.hypot(...v);v=v.map(q=>q/vn);
+    const w=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    const p=(o,j)=>{const t=j*Math.PI/6;return {x:o[0]+r*(v[0]*Math.cos(t)+w[0]*Math.sin(t)),y:o[1]+r*(v[1]*Math.cos(t)+w[1]*Math.sin(t)),z:o[2]+r*(v[2]*Math.cos(t)+w[2]*Math.sin(t))};};
+    for(let j=0;j<12;j++)face(mesh,[p(a,j),p(a,j+1),p(b,j+1),p(b,j)]);
+    sculptEllipsoid(mesh,...b,r,r,r);
+  }
 }
 
 function hipRoof(ring, z0, z1) {

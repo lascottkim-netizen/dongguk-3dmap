@@ -1,3 +1,4 @@
+import { court, courtIcon } from "./paljeongdo.js";
 import { decorateBuildings, createCampusLayer } from "./buildings3d.js";
 import { buildGrounds, buildGroundShade, fitSurveyedCanopies, schematicPlanting, slopeDressing, tagCampusGrounds, withoutElongatedTracks } from "./landscape.js";
 import { indexGraph, planRoute } from "./route.js";
@@ -70,7 +71,7 @@ const map = new maplibregl.Map({
   refreshExpiredTiles: false,
   maxPitch: 70,
   minZoom: 14.15,
-  maxZoom: 18.6,
+  maxZoom: 20.6,
   maxBounds: [
     [126.9895, 37.5522],
     [127.0082, 37.5648],
@@ -103,7 +104,7 @@ async function boot() {
     load("data/meta.json"),
   ]);
   decorateBuildings(buildings.features);
-  state.places = [...officialPlaces, ...parkingPlaces];
+  state.places = [...officialPlaces.map(p => ({ ...p, ...court[p.id] })), court.paljeongdo, ...parkingPlaces];
   state.byId = new Map(state.places.map((place) => [place.id, place]));
   state.graph = graph;
   state.adj = indexGraph(graph);
@@ -1061,11 +1062,12 @@ function buildLabels() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = place.category === "parking" ? "place-label parking-label" : "place-label";
+    if (court[place.id]) button.classList.add("court-" + place.id);
     button.style.display = "none";
     button.addEventListener("click", (event) => {
       event.stopPropagation();
-      state.suppressClick = true;
-      choosePlace(place.id, { fly: false });
+      state.suppressClick = !court[place.id];
+      choosePlace(place.id, { fly: !!court[place.id] });
     });
     labels.append(button);
     labelEls.set(place.id, button);
@@ -1079,6 +1081,9 @@ function paintLabels() {
     el.classList.toggle("on", place.id === state.selectedId);
     el.classList.toggle("number-only", state.labelMode === "numbers" && !!place.number);
     el.replaceChildren();
+    if (court[place.id] && place.id !== "paljeongdo" && state.labelMode === "names") {
+      el.insertAdjacentHTML("beforeend", courtIcon(place.id));
+    }
     if (state.labelMode !== "hidden" && place.category === "parking") {
       const badge = document.createElement("span");
       badge.className = "parking-badge";
@@ -1125,6 +1130,7 @@ function shouldShowLabel(place) {
   if (place.id === state.selectedId || place.id === state.fromId || place.id === state.toId) return true;
   const allow = activeCategories();
   if (allow && !allow.has(place.category)) return false;
+  if (court[place.id]) return map.getZoom() >= (place.id === "paljeongdo" ? 15.5 : 16.8);
   const single = allow && allow.size === 1;
   if (!single && map.getZoom() < (ZOOM_FLOOR[place.category] ?? 17)) return false;
   return true;
@@ -1151,6 +1157,22 @@ function layoutLabels() {
       continue;
     }
     el.style.display = "inline-flex";
+    if (court[place.id]) {
+      const peer = place.id === "b58" ? court.b57 : court.b58;
+      const other = project(peer.lon, peer.lat, 0);
+      let side = other && point.x < other.x ? -1 : 1;
+      if (place.id === "paljeongdo") {
+        point.y += map.getZoom() < 18.4 ? -42 : 17;
+      } else {
+        const offset = Math.max(17, (place.id === "b58" ? 5 : 2.5) * 512 * 2 ** map.getZoom() / 31800000);
+        const detail = $("detail").getBoundingClientRect();
+        const left = frame.left + point.x - el.offsetWidth - offset;
+        if (side < 0 && (left < frame.left || (left < detail.right && frame.top + point.y > detail.top))) side = 1;
+        if (point.x + offset + el.offsetWidth > width - 60) side = -1;
+        point.x += side * (el.offsetWidth / 2 + offset);
+        point.y += 20;
+      }
+    }
     el.style.left = `${point.x}px`;
     el.style.top = `${point.y}px`;
     const rect = el.getBoundingClientRect();
@@ -1181,6 +1203,8 @@ function layoutLabels() {
 function labelRank(place) {
   if (place.id === state.selectedId) return 0;
   if (place.id === state.fromId || place.id === state.toId) return 1;
+  if (place.id === "paljeongdo") return 1.5;
+  if (court[place.id]) return 1.6;
   if (place.category === "parking") return 2;
   if (place.category === "building" || place.category === "gate") return 3;
   if (place.category === "outdoor" || place.category === "monument") return 4;
@@ -1401,14 +1425,14 @@ function fillDetail(place) {
   const parking = place.category === "parking";
   setField($("d-group"), place.group);
   $("d-name").textContent = place.name;
-  setField($("d-number"), place.number ? `공식 캠퍼스맵 번호 ${place.number}` : "");
+  setField($("d-number"), place.id === "paljeongdo" ? "지도 번호 34" : place.number ? `공식 캠퍼스맵 번호 ${place.number}` : "");
   setField($("d-alias"), place.aliases.length ? `다른 표기: ${place.aliases.join(", ")}` : "");
   const building = place.footprintId ? state.buildings.get(place.footprintId) : null;
   setField(
     $("d-height"),
     building ? [HEIGHT_NOTE[building.heightSource] || "", building.appearanceNote || ""].filter(Boolean).join(" ") : "",
   );
-  const outline = parking ? "자동차 경로는 제공하지 않습니다." : place.footprintId
+  const outline = court[place.id] ? "" : parking ? "자동차 경로는 제공하지 않습니다." : place.footprintId
     ? "건물 윤곽은 OpenStreetMap 자료입니다."
     : "대응하는 건물 윤곽을 확인하지 못해 공식 좌표의 지점으로만 표시합니다.";
   setField($("d-note"), [place.note, outline].filter(Boolean).join(" "));
@@ -1421,7 +1445,7 @@ function fillDetail(place) {
     button.addEventListener("click", () => choosePlace(item.id));
     related.append(button);
   }
-  setField($("d-source"), parking ? "주차 구역·진입 안내: 동국대학교 공식 주차안내" : "이름·번호·위치: 동국대학교 공식 캠퍼스맵 (2026-12-15 확인)");
+  setField($("d-source"), court[place.id] ? "동국대학교 캠퍼스 명소 · OpenStreetMap 위치 참고" : parking ? "주차 구역·진입 안내: 동국대학교 공식 주차안내" : "이름·번호·위치: 동국대학교 공식 캠퍼스맵 (2026-12-15 확인)");
   $("d-from").disabled = parking;
   $("d-to").disabled = parking;
 }
@@ -1432,6 +1456,7 @@ function setField(el, text) {
 }
 
 function relatedPlaces(place) {
+  if (court[place.id]) return state.places.filter(p => court[p.id] && p.id !== place.id);
   const keys = [place.name, ...place.aliases]
     .map((name) => name.replace(/\([^)]*\)/g, "").replace(/\d+$/g, "").trim())
     .filter((name) => name.length >= 2 && !name.includes("."));
@@ -1454,6 +1479,15 @@ function highlight(id) {
 }
 
 function flyTo(place) {
+  if (court[place.id]) {
+    map.jumpTo({
+      center: [place.lon, place.lat],
+      zoom: place.id === "paljeongdo" ? 18.85 : 20.4,
+      pitch: state.is3d ? 48 : 0,
+      bearing: -20,
+    });
+    return;
+  }
   const annex = place.id === "b52";
   map.easeTo({
     center: [place.lon, place.lat],

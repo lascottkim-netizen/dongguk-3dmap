@@ -1,3 +1,4 @@
+import { court } from "./paljeongdo.js";
 // Procedural campus buildings. Wall patterns are drawn in code from published
 // descriptions of materials and massing. No photographs are shipped.
 
@@ -240,7 +241,7 @@ class CampusLayer {
       fieldgrass: texture(gl, (g,w,h) => { g.fillStyle="#70b978"; g.fillRect(0,0,w,h); }),
       fieldtrack: texture(gl, (g,w,h) => { g.fillStyle="#cc806b"; g.fillRect(0,0,w,h); }),
       fieldline: texture(gl, (g,w,h) => { g.fillStyle="#fff9e9"; g.fillRect(0,0,w,h); }),
-      ivory: texture(gl,(g,w,h)=>{g.fillStyle="#e5dfca";g.fillRect(0,0,w,h);}),
+      ivory: texture(gl,(g,w,h)=>{g.fillStyle="#88938e";g.fillRect(0,0,w,h);}),
       gold: texture(gl,(g,w,h)=>{g.fillStyle="#b99a51";g.fillRect(0,0,w,h);}),
       bronze: texture(gl, (g,w,h) => { g.fillStyle = "#82764e"; g.fillRect(0,0,w,h); }),
       metal: texture(gl, paintMetal),
@@ -456,7 +457,7 @@ class CampusLayer {
 
   makeStatue() {
     // Official campus directory: Buddha statue, b57. Sculptural approximation.
-    const origin = [127.0001867, 37.55826667];
+    const origin = [court.b57.lon, court.b57.lat];
     const ground = groundMeters(this.map, origin, this.terrainOn);
     if (ground == null) return null;
     const absolute = this.terrainOn ? ground + (this.map.transform.elevation || 0) : 0;
@@ -475,21 +476,34 @@ class CampusLayer {
       }
     };
     stack(stone, [[2.0,-0.3],[2.0,0.25],[1.65,0.25],[1.65,0.65],[1.3,0.65],[1.55,0.95],[1.15,1.25],[0.02,1.25]]);
-    stack(bronze, [[1.12,1.25,0.72],[1.2,1.45,0.76],[0.85,1.75,0.58],[0.52,2.1,0.43],[0.63,2.65,0.38],[0.38,2.95,0.30],[0.23,3.05],[0.39,3.25],[0.43,3.6],[0.30,3.87],[0.12,3.95],[0.02,4.08]]);
-    // Rounded knees, shoulders, arms, hands, ears and ushnisha.
-    for(const side of [-1,1]){
-      sculptEllipsoid(bronze,side*0.67,0,1.66,0.68,0.66,0.30);
-      sculptEllipsoid(bronze,side*0.46,0,2.62,0.26,0.32,0.36);
-      sculptTube(bronze,[[side*0.52,0,2.64],[side*0.70,-0.08,2.23],[side*0.40,-0.40,1.93],[side*0.12,-0.50,1.92]],0.15);
-      sculptEllipsoid(bronze,side*0.40,0,3.44,0.10,0.15,0.24);
+    // Standing bronze Buddha on a lotus pedestal, with one raised palm.
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8;
+      sculptEllipsoid(stone, 1.16*Math.cos(a), 1.16*Math.sin(a), 1.16, .29, .29, .32);
     }
-    sculptEllipsoid(bronze,0,-0.35,3.48,0.10,0.12,0.14);
-    sculptEllipsoid(bronze,0,0,3.94,0.19,0.19,0.18);
+    stack(bronze, [[.72,1.43,.47],[.68,1.7,.43],[.53,2.8,.35],[.51,3.45,.36],
+      [.75,4.1,.4],[.64,4.38,.35],[.24,4.55],[.22,4.72],[.36,4.86],[.41,5.25],[.31,5.55],[.01,5.67]]);
+    for (const side of [-1,1]) {
+      sculptEllipsoid(bronze,side*.21,-.27,1.45,.19,.37,.11);
+      sculptEllipsoid(bronze,side*.38,0,5.04,.09,.12,.23);
+      sculptEllipsoid(bronze,side*.64,0,4.1,.23,.33,.32);
+      sculptTube(bronze,[[side*.65,0,4.13],[side*.83,-.12,3.48]],.2);
+    }
+    sculptTube(bronze,[[-.83,-.12,3.48],[-.88,-.55,4.14]],.14);
+    sculptEllipsoid(bronze,-.88,-.56,4.32,.15,.085,.25);
+    sculptTube(bronze,[[.83,-.12,3.48],[.94,-.48,2.98]],.14);
+    sculptEllipsoid(bronze,.95,-.52,2.87,.14,.09,.21);
+    sculptEllipsoid(bronze,0,-.36,5.09,.07,.105,.105);
+    sculptEllipsoid(bronze,0,0,5.58,.18,.18,.22);
+    for (let i = 0; i < 4; i++) {
+      sculptTube(bronze,[[-.51,-.26,4.3-i*.2],[0,-.4,3.9-i*.2],[.45,-.27,3.77-i*.2]],.045);
+    }
+    stack(stone, [[1.95,-1.2],[1.95,0]]);
     return {id:"b57", origin, absolute, buffers: [["plinth",stone],["bronze",bronze]].map(([name,mesh])=>({name,...upload(this.gl,mesh),count:mesh.idx.length}))};
   }
 
   makeMonument(kind) {
-    const spec={elephants:["b58",[127.000382,37.55822387]],centenary:["b56",[127.00089692129465,37.5573183623693]],bell:["bell",[127.00118835,37.55747603]]}[kind];
+    const spec={elephants:["b58",[court.b58.lon,court.b58.lat]],centenary:["b56",[127.00089692129465,37.5573183623693]],bell:["bell",[127.00118835,37.55747603]]}[kind];
     const [id,origin]=spec;
     if(kind==="bell"){
       const f=this.features.find(f=>f.properties.id==="w272537475");
@@ -502,16 +516,19 @@ class CampusLayer {
     const stone=new Mesh(),figure=new Mesh();
     const box=(mesh,x,y,z,w,d,h)=>{const r=[{x:x-w/2,y:y-d/2},{x:x+w/2,y:y-d/2},{x:x+w/2,y:y+d/2},{x:x-w/2,y:y+d/2}];extrude(mesh,r,z,z+h,"base",h,true);mesh.merge(roofCap(r,z+h));};
     if(kind==="elephants"){
-      box(stone,0,0,-0.25,7.7,4.3,0.65);
-      for(const [x,y,k] of [[-1.7,0,1],[1.25,0.2,0.83],[0.35,-1.25,0.52]]){
+      box(stone,0,0,-1.2,8.6,5.4,1.4);
+      box(stone,0,0,.2,8.2,5,.2);
+      for(const [x,y,k] of [[-2.25,.5,1.25],[1.1,.55,1.02],[.2,-1.1,.68]]){
         const z=0.4;
         const E=(a,b,c,d,e,f)=>sculptEllipsoid(figure,x+a*k,y+b*k,z+c*k,d*k,e*k,f*k);
         E(0,0,1.3,1.15,0.57,0.75);E(1.0,0,1.6,0.54,0.48,0.58);
         for(const side of [-1,1]){
           E(0.7,side*0.42,1.6,0.40,0.16,0.49);
+          sculptEllipsoid(stone,x+1.28*k,y+side*.37*k,z+1.75*k,.055*k,.055*k,.055*k);
+          sculptTube(stone,[[1.3,side*.25,1.4],[1.75,side*.32,1.22],[1.94,side*.32,1.31]].map(([a,b,c])=>[x+a*k,y+b*k,z+c*k]),.055*k);
           for(const leg of [-0.65,0.65]) E(leg,side*0.32,0.55,0.23,0.23,0.57);
         }
-        sculptTube(figure,[[1.32,0,1.55],[1.59,0,1.15],[1.67,0,0.62],[1.91,0,0.65]].map(([a,b,c])=>[x+a*k,y+b*k,z+c*k]),0.15*k);
+        sculptTube(figure,[[1.32,0,1.55],[1.59,0,1.15],[1.67,0,0.62],[1.91,0,0.65],[2.02,0,.86]].map(([a,b,c])=>[x+a*k,y+b*k,z+c*k]),0.15*k);
         sculptTube(figure,[[-1,0,1.4],[-1.35,0,1.1],[-1.45,0,0.7]].map(([a,b,c])=>[x+a*k,y+b*k,z+c*k]),0.06*k);
       }
     }else if(kind==="centenary"){

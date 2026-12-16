@@ -228,50 +228,42 @@ function pathRibbon(scale) {
   return ["interpolate", ["linear"], ["zoom"], 15, at(1.45), 16, at(0.72), 17, at(0.44), 18, at(0.3)];
 }
 
-// Draw visible treads only on paths mapped as highway=steps in OpenStreetMap.
-function stairTreads(paths) {
-  const metersLon = 111320 * Math.cos((37.56 * Math.PI) / 180);
-  const metersLat = 111320;
-  const features = [];
-  for (const feature of paths.features) {
-    if (feature.properties?.kind !== "steps") continue;
-    const line = feature.geometry?.coordinates;
-    if (!line || line.length < 2) continue;
-    const segments = [];
-    let total = 0;
-    for (let i = 1; i < line.length; i += 1) {
-      const a = line[i - 1], b = line[i];
-      const dx = (b[0] - a[0]) * metersLon;
-      const dy = (b[1] - a[1]) * metersLat;
-      const length = Math.hypot(dx, dy);
-      if (length < 0.1) continue;
-      segments.push({ a, dx, dy, length, start: total });
-      total += length;
-    }
-    let segmentIndex = 0;
-    const count = Math.max(1, Math.round(total / 2.5));
-    for (let mark = 0; mark < count; mark += 1) {
-      const distance = total * (mark + 0.5) / count;
-      while (segmentIndex < segments.length - 1 && distance > segments[segmentIndex].start + segments[segmentIndex].length) segmentIndex += 1;
-      const segment = segments[segmentIndex];
-      if (!segment) break;
-      const t = (distance - segment.start) / segment.length;
-      const lon = segment.a[0] + segment.dx * t / metersLon;
-      const lat = segment.a[1] + segment.dy * t / metersLat;
-      const nx = -segment.dy / segment.length;
-      const ny = segment.dx / segment.length;
-      const halfWidth = 2.35;
-      features.push({
-        type: "Feature",
-        properties: {},
-        geometry: { type: "LineString", coordinates: [
-          [lon - nx * halfWidth / metersLon, lat - ny * halfWidth / metersLat],
-          [lon + nx * halfWidth / metersLon, lat + ny * halfWidth / metersLat],
-        ] },
-      });
-    }
+// Screen-scale relief is symbolic: no assumed rise or uphill direction.
+function addStairGraphics() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 32;
+  const ctx = canvas.getContext("2d");
+  const shade = ctx.createLinearGradient(0, 0, 16, 0);
+  shade.addColorStop(0, "#fff9e9");
+  shade.addColorStop(0.12, "#e8dfce");
+  shade.addColorStop(0.69, "#c7bba7");
+  shade.addColorStop(0.7, "#a1917e");
+  shade.addColorStop(1, "#756854");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, 16, 32);
+  map.addImage("stone-step", ctx.getImageData(0, 0, 16, 32), { pixelRatio: 2 });
+
+  canvas.width = canvas.height = 64;
+  ctx.scale(3, 3);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.roundRect(1, 1, 19, 19, 5);
+  ctx.fillStyle = "#604936";
+  ctx.fill();
+  ctx.strokeStyle = "#fffaf0";
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(4, 15);
+  for (let n = 0; n < 3; n++) {
+    ctx.lineTo(7 + n * 3.5, 15 - n * 3.5);
+    ctx.lineTo(7 + n * 3.5, 11.5 - n * 3.5);
   }
-  return { type: "FeatureCollection", features };
+  ctx.lineTo(17, 4.5);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  map.addImage("stairs-icon", ctx.getImageData(0, 0, 64, 64), { pixelRatio: 3 });
 }
 
 // Tiny context footprints inside the empty east parcels. They read as leftover
@@ -374,7 +366,7 @@ function addData(base) {
   map.addSource("campus", { type: "geojson", data: `${base}data/campus.geojson` });
   map.addSource("roads", { type: "geojson", data: `${base}data/roads.geojson` });
   map.addSource("paths", { type: "geojson", data: emptyCollection() });
-  map.addSource("stair-treads", { type: "geojson", data: emptyCollection() });
+  addStairGraphics();
   map.addSource("buildings", geo("buildings.geojson"));
   map.addSource("context-stable", {type:"geojson",data:{type:"FeatureCollection",features:state.contextFeatures || []}});
   map.addSource("trees", { type: "geojson", data: emptyCollection() });
@@ -397,7 +389,6 @@ function addData(base) {
       Object.assign(feature.properties, { review: review.kind, way: review.way });
     }
     map.getSource("paths").setData(walks);
-    map.getSource("stair-treads").setData(stairTreads(walks));
     const grounds = tagCampusGrounds(withoutElongatedTracks(land));
     const field = buildGrounds(grounds);
     state.campusLayer?.setGrounds(field);
@@ -649,9 +640,9 @@ function addData(base) {
     id: "paths-casing",
     type: "line",
     source: "paths",
-    filter: ["!=", ["get", "routeKind"], 1],
+    filter: ["all", ["!=", ["get", "routeKind"], 1], ["!=", ["get", "kind"], "steps"]],
     paint: {
-      "line-color": ["match", ["get", "kind"], "steps", "#946e43", "#a69a87"],
+      "line-color": "#a69a87",
       "line-width": pathRibbon(1.24),
     },
     layout: { "line-cap": "butt", "line-join": "round" },
@@ -663,7 +654,7 @@ function addData(base) {
     filter: ["!=", ["get", "routeKind"], 1],
     paint: {
       "line-color": ["case",
-        ["==", ["get", "kind"], "steps"], "#caa16b",
+        ["==", ["get", "kind"], "steps"], "#c7bba7",
         ["==", ["get", "review"], "slope"], "#65b6b2",
         ["==", ["get", "review"], "plaza"], "#fff4d8",
         "#d5c6af"],
@@ -696,14 +687,10 @@ function addData(base) {
   map.addLayer({
     id: "stair-treads",
     type: "line",
-    source: "stair-treads",
-    minzoom: 15.8,
-    paint: {
-      "line-color": "#634936",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 15.8, 1.1, 18, 2.1],
-      "line-opacity": 0.96,
-    },
-    layout: { "line-cap": "butt" },
+    source: "paths",
+    filter: ["==", ["get", "kind"], "steps"],
+    paint: { "line-pattern": "stone-step", "line-width": pathRibbon(1) },
+    layout: { "line-cap": "butt", "line-join": "round" },
   });
   const extrusion = {
     "fill-extrusion-height": ["get", "height"],
@@ -771,6 +758,21 @@ function addData(base) {
       "fill-extrusion-base": 0.1,
       "fill-extrusion-height": 2.5,
       "fill-extrusion-opacity": 0.95,
+    },
+  });
+  map.addLayer({
+    id: "stair-signs",
+    type: "symbol",
+    source: "paths",
+    filter: ["==", ["get", "kind"], "steps"],
+    minzoom: 15.5,
+    layout: {
+      "symbol-placement": "line-center",
+      "icon-image": "stairs-icon",
+      "icon-rotation-alignment": "viewport",
+      "icon-pitch-alignment": "viewport",
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 15.5, 0.72, 18, 1],
+      "icon-padding": 5,
     },
   });
   map.addLayer({
@@ -1301,7 +1303,7 @@ const walkReviews = {
 
 function showWalk(event) {
   if (!map.getLayer("paths")) return false;
-  const hits = map.queryRenderedFeatures(event.point, { layers: ["paths", "slope-paths"] });
+  const hits = map.queryRenderedFeatures(event.point, { layers: ["stair-signs", "paths", "slope-paths"] });
   const hit = hits.find(f => f.properties.review) || hits.find(f => f.properties.kind === "steps") || hits[0];
   if (!hit) return false;
   const { kind, review, way } = hit.properties;
@@ -1505,6 +1507,7 @@ function setTerrainView(on) {
   for (const id of TERRAIN_CONTEXT_LINES) {
     if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", on ? 0.38 : 1);
   }
+  if (map.getLayer("stair-signs")) map.setLayoutProperty("stair-signs", "visibility", on ? "none" : "visible");
   if (map.getLayer("hillshade")) {
     map.setPaintProperty("hillshade", "hillshade-exaggeration", on ? 0.88 : 0.34);
     map.setPaintProperty("hillshade", "hillshade-shadow-color", on ? "#544b3d" : "#9d9078");

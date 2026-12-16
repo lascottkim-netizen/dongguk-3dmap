@@ -351,7 +351,8 @@ body.terrain-view .terrain-note { display: block; }
 .walk-info .maplibregl-popup-content { padding: 12px 24px 12px 14px; line-height: 1.65; }
 .walk-info a { color: #006563; }
 .swatch.path { background: #fff4d8; border: 1px solid #b7a48c; }
-.swatch.stairs { background: repeating-linear-gradient(0deg, #caa16b 0 2px, #634936 2px 3px); border: 1px solid #946e43; }
+.swatch.stairs { width: 14px; height: 14px; vertical-align: -2px; background: #604936; border-radius: 3px; }
+.swatch.stairs::before { content: ""; display: block; margin: 2px; height: 10px; background: #fffaf0; clip-path: polygon(0 80%, 25% 80%, 25% 55%, 50% 55%, 50% 30%, 75% 30%, 75% 5%, 100% 5%, 100% 22%, 92% 22%, 92% 47%, 67% 47%, 67% 72%, 42% 72%, 42% 97%, 0 97%); }
 .swatch.tree { background: #3e7a46; border-radius: 50%; }
 .swatch.entrance { background: #0e7490; border: 2px solid #fffaf3; border-radius: 50%; }
 

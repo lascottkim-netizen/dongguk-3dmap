@@ -7,8 +7,6 @@ const M_LON = 111320 * Math.cos((37.5585 * Math.PI) / 180);
 const M_LAT = 111320;
 const FIELD_PIN = [127.00073, 37.556613];
 const PLAZA_PIN = [126.999426, 37.55953];
-const FORUM_HINT = [126.99973, 37.55814];
-const MYEONGJIN_PIN = [126.999966, 37.557726];
 const TREE_BOX = [126.9962, 37.5546, 127.0056, 37.5614];
 
 export function fitSurveyedCanopies(collection) {
@@ -52,7 +50,7 @@ export function tagCampusGrounds(collection) {
   };
 }
 
-export function buildGrounds(land) {
+export function buildGrounds(land, forumRing) {
   const polygons = [];
   const lines = [];
   let fieldRing = null;
@@ -83,14 +81,14 @@ export function buildGrounds(land) {
       }
     }
   }
-  const forum = addCentralCourt(polygons, lines, land);
+  if (forumRing) polygons.push(polygon("forum", forumRing));
   return {
     polygons: { type: "FeatureCollection", features: polygons },
     lines: { type: "FeatureCollection", features: lines },
     fieldRing,
     plazaRing,
     practiceRing,
-    forumRing: forum?.ring || null,
+    forumRing,
   };
 }
 
@@ -322,47 +320,10 @@ function addField(polygons, lines, ring) {
   const stand = rect(frame, east * -(frame.halfL + 4.2), 0, 3.2, 22);
   polygons.push(polygon("stand", stand));
 
-  // Bare practice ground east of the track (조조실습장 on the satellite view).
+  // 조소실습장 yard east of the track.
   const practice = rect(frame, east * (frame.halfL + 32), -4, 26, 18);
   polygons.push(polygon("dirt", practice));
   return rect(frame, east * (frame.halfL + 32), -4, 34, 26);
-}
-
-function addCentralCourt(polygons, lines, land) {
-  const points = [];
-  for (const feature of land.features) {
-    const kind = feature.properties.kind;
-    if (kind !== "grass" && kind !== "grassland") continue;
-    const ring = outerRing(feature);
-    if (!ring) continue;
-    const c = centroid(ring);
-    if (Math.hypot((c[0] - FORUM_HINT[0]) * M_LON, (c[1] - FORUM_HINT[1]) * M_LAT) > 80) continue;
-    for (const [lon, lat] of ring) points.push([lon, lat]);
-  }
-  if (points.length < 12) return null;
-  let lon = 0;
-  let lat = 0;
-  for (const point of points) {
-    lon += point[0];
-    lat += point[1];
-  }
-  lon /= points.length;
-  lat /= points.length;
-  let maxDist = 0;
-  for (const point of points) {
-    maxDist = Math.max(maxDist, Math.hypot((point[0] - lon) * M_LON, (point[1] - lat) * M_LAT));
-  }
-  const radius = Math.min(maxDist + 3, 50);
-  const ring = circleRing(lon, lat, radius, 48);
-  polygons.push(polygon("forum", ring));
-  polygons.push(polygon("emblem", circleRing(lon, lat, 8.5, 28)));
-  const facing = Math.atan2((MYEONGJIN_PIN[1] - lat) * M_LAT, (MYEONGJIN_PIN[0] - lon) * M_LON);
-  for (let i = 0; i < 4; i += 1) {
-    const angle = facing + (Math.PI * i) / 4;
-    lines.push(polyline("ray", [offset(lon, lat, angle, 11), offset(lon, lat, angle, radius)]));
-    lines.push(polyline("ray", [offset(lon, lat, angle + Math.PI, 11), offset(lon, lat, angle + Math.PI, radius)]));
-  }
-  return { ring, center: [lon, lat] };
 }
 
 function rect(frame, u, v, halfL, halfW) {
@@ -373,19 +334,6 @@ function rect(frame, u, v, halfL, halfW) {
     local(frame, u - halfL, v + halfW),
     local(frame, u - halfL, v - halfW),
   ];
-}
-
-function circleRing(lon, lat, radius, steps) {
-  const ring = [];
-  for (let i = 0; i <= steps; i += 1) {
-    const angle = (2 * Math.PI * i) / steps;
-    ring.push(offset(lon, lat, angle, radius));
-  }
-  return ring;
-}
-
-function offset(lon, lat, angle, radius) {
-  return [lon + (Math.cos(angle) * radius) / M_LON, lat + (Math.sin(angle) * radius) / M_LAT];
 }
 
 function boxFromGoal(lines, frame, end, halfL, depth, halfWidth) {

@@ -289,7 +289,7 @@ a { color: inherit; }
   border-top: 7px solid currentColor;
 }
 #tools #terrain-view[aria-pressed="true"] { background: #355b4d; color: #fff; }
-body.terrain-view #labels, body.terrain-view .maplibregl-marker { display: none; }
+body.terrain-view .maplibregl-marker { display: none; }
 body.terrain-view .legend { display: none; }
 .pop {
   position: absolute;

@@ -6,6 +6,10 @@ const M_LON = 111320 * Math.cos((37.5585 * Math.PI) / 180);
 const M_LAT = 111320;
 
 const LOOKS = {
+  sculpture: {
+    material: "plaster", roof: "flat", roofTone: "green", floors: 1, eave: 3.3 + 1,
+    note: "안내도에서 보이는 낮은 건물을 도식으로 표현했습니다. 건물 크기와 높이는 실측값이 아닙니다.",
+  },
   w268231222: {
     material: "tudor",
     roof: "gables",
@@ -172,6 +176,7 @@ function roofTextureName(look, id) {
   if (look.roof === "temple") return "templetile";
   if (look.roof === "gables") return "tile";
   if (look.roof === "gable") return look.material === "metal" ? "metalroof" : "tile";
+  if (look.roofTone === "green") return "studioRoof";
   if (look.roofTone === "clay") return "roofclay";
   if (look.roofTone === "sand") return "roofsand";
   if (look.roofTone === "warm") return "roofwarm";
@@ -199,7 +204,6 @@ class CampusLayer {
     this.built = false;
     this.terrainOn = true;
     this.models = [];
-    this.grounds = null;
   }
 
   setTerrain(on) {
@@ -208,12 +212,6 @@ class CampusLayer {
     this.built = false;
     this.tryBuild();
     if (this.map) this.map.triggerRepaint();
-  }
-
-  setGrounds(grounds) {
-    this.grounds = grounds;
-    this.built = false;
-    this.tryBuild();
   }
 
   setSelected(id) {
@@ -238,9 +236,6 @@ class CampusLayer {
       sandstone: texture(gl, paintSandstone),
       temple: texture(gl, paintTemple),
       templepost: texture(gl, (g,w,h) => { g.fillStyle = "#9e4538"; g.fillRect(0,0,w,h); }),
-      fieldgrass: texture(gl, (g,w,h) => { g.fillStyle="#70b978"; g.fillRect(0,0,w,h); }),
-      fieldtrack: texture(gl, (g,w,h) => { g.fillStyle="#cc806b"; g.fillRect(0,0,w,h); }),
-      fieldline: texture(gl, (g,w,h) => { g.fillStyle="#fff9e9"; g.fillRect(0,0,w,h); }),
       ivory: texture(gl,(g,w,h)=>{g.fillStyle="#88938e";g.fillRect(0,0,w,h);}),
       gold: texture(gl,(g,w,h)=>{g.fillStyle="#b99a51";g.fillRect(0,0,w,h);}),
       bronze: texture(gl, (g,w,h) => { g.fillStyle = "#82764e"; g.fillRect(0,0,w,h); }),
@@ -250,6 +245,7 @@ class CampusLayer {
       flatroof: texture(gl, paintFlatRoof),
       roofsand: texture(gl, paintRoofSand),
       roofwarm: texture(gl, paintRoofWarm),
+      studioRoof: texture(gl, (g,w,h) => { g.fillStyle="#548879"; g.fillRect(0,0,w,h); }),
       roofcool: texture(gl, paintRoofCool),
       roofclay: texture(gl, paintRoofClay),
       garden: texture(gl, paintGarden),
@@ -277,10 +273,6 @@ class CampusLayer {
     const statue = this.makeStatue();
     if (statue) this.models.push(statue);
     for (const kind of ["elephants","centenary","bell"]) { const m=this.makeMonument(kind); if(m) this.models.push(m); }
-    const field = this.makeField();
-    if (field) this.models.push(field);
-    const plaza = this.makeField(true);
-    if (plaza) this.models.push(plaza);
     const bridge = this.makeBridge("w268231221", "w268782778");
     if (bridge) this.models.push(bridge);
     const cultureBridge=this.makeBridge("w270033366","w268782777");
@@ -387,47 +379,6 @@ class CampusLayer {
       buffers.push({ name, ...upload(this.gl, mesh), count: mesh.idx.length });
     }
     return { id: feature.properties.id, origin, absolute, buffers };
-  }
-
-  makeField(plaza = false) {
-    const data = this.grounds;
-    const outline = plaza ? data?.plazaRing : data?.fieldRing;
-    if (!outline) return null;
-    const origin = centroid(outline);
-    const points = terrainSamplePoints(outline);
-    const heights = points.map(p => groundMeters(this.map,p,this.terrainOn)).filter(Number.isFinite);
-    if (!heights.length) return null;
-    const high = Math.max(...heights), low = Math.min(...heights);
-    const absolute = this.terrainOn ? high + (this.map.transform.elevation || 0) : 0;
-    const parts = new Map();
-    const add = (name,mesh) => parts.set(name,(parts.get(name)||new Mesh()).merge(mesh));
-    const localRing = ring => dedupe(toLocal(ring,origin).slice(0,-1));
-    const pad = localRing(outline);
-    const wallMesh = new Mesh();
-    extrude(wallMesh,pad,-Math.max(1,high-low+1),0.12,"base",2);
-    add("base",wallMesh);
-    add("base",roofCap(pad,0.12));
-    for (const f of data.polygons.features) {
-      const kind = f.properties.kind;
-      if (!(plaza ? ["court"] : ["track","turf"]).includes(kind)) continue;
-      if (!inside(centroidOf(localRing(f.geometry.coordinates[0])),pad)) continue;
-      const ring = localRing(f.geometry.coordinates[0]);
-      add(kind==="track"?"fieldtrack":"fieldgrass",roofCap(ring,kind==="track"?0.16:0.20));
-    }
-    const stripes = new Mesh();
-    for (const f of data.lines.features) {
-      if (!["mark","lane","curb"].includes(f.properties.kind)) continue;
-      const line = toLocal(f.geometry.coordinates,origin);
-      for (let i=1;i<line.length;i++) {
-        const a=line[i-1],b=line[i],len=Math.hypot(b.x-a.x,b.y-a.y);
-        if(!inside({x:(a.x+b.x)/2,y:(a.y+b.y)/2},pad)) continue;
-        if(len<0.01) continue;
-        const x=-(b.y-a.y)/len*0.10,y=(b.x-a.x)/len*0.10;
-        face(stripes,[{x:a.x+x,y:a.y+y,z:0.24},{x:b.x+x,y:b.y+y,z:0.24},{x:b.x-x,y:b.y-y,z:0.24},{x:a.x-x,y:a.y-y,z:0.24}]);
-      }
-    }
-    add("fieldline",stripes);
-    return {id:plaza?"manhae-plaza-model":"sports-field-model",origin,absolute,buffers:[...parts].filter(([,m])=>m.idx.length).map(([name,m])=>({name,...upload(this.gl,m),count:m.idx.length}))};
   }
 
   makeBridge(idA,idB) {

@@ -96,13 +96,31 @@ boot().catch((error) => {
 });
 
 async function boot() {
-  const [officialPlaces, parkingPlaces, buildings, graph, meta] = await Promise.all([
+  const [officialPlaces, parkingPlaces, buildings, graph, meta, levelAreas] = await Promise.all([
     load("data/places.json"),
     load("data/parking-places.json"),
     load("data/buildings.geojson"),
     load("data/walk-graph.json"),
     load("data/meta.json"),
+    load("data/level-areas.json"),
   ]);
+  state.forumRing = levelAreas["팔정도"];
+  // Schematic along the southern edge of the yard in the admissions guide, p.44.
+  const studio = {
+    id: "sculpture", name: "조소실습장", aliases: ["조소 실습장", "조소실"],
+    lon: 127.00164, lat: 37.55622, category: "building", group: "건물",
+    defaultVisible: true, footprintId: "sculpture", verified: false,
+    note: "대운동장 동쪽 실습 마당 옆입니다. 위치와 윤곽은 안내도 기준 추정입니다.",
+  };
+  officialPlaces.push(studio);
+  buildings.features.push({
+    type: "Feature",
+    properties: { id: studio.id, role: "campus", placeIds: studio.id, heightSource: "guide" },
+    geometry: { type: "Polygon", coordinates: [[
+      [127.00139,37.55622], [127.00186,37.55613], [127.00189,37.55622],
+      [127.00142,37.55631], [127.00139,37.55622],
+    ]] },
+  });
   decorateBuildings(buildings.features);
   state.places = [...officialPlaces.map(p => ({ ...p, ...court[p.id] })), court.paljeongdo, ...parkingPlaces];
   state.byId = new Map(state.places.map((place) => [place.id, place]));
@@ -368,7 +386,7 @@ function addData(base) {
   map.addSource("roads", { type: "geojson", data: `${base}data/roads.geojson` });
   map.addSource("paths", { type: "geojson", data: emptyCollection() });
   addStairGraphics();
-  map.addSource("buildings", geo("buildings.geojson"));
+  map.addSource("buildings", { type: "geojson", promoteId: "id", data: { type: "FeatureCollection", features: state.campusFeatures } });
   map.addSource("context-stable", {type:"geojson",data:{type:"FeatureCollection",features:state.contextFeatures || []}});
   map.addSource("trees", { type: "geojson", data: emptyCollection() });
   Promise.all([
@@ -391,8 +409,7 @@ function addData(base) {
     }
     map.getSource("paths").setData(walks);
     const grounds = tagCampusGrounds(withoutElongatedTracks(land));
-    const field = buildGrounds(grounds);
-    state.campusLayer?.setGrounds(field);
+    const field = buildGrounds(grounds, state.forumRing);
     const slopeLines = slopeDressing(grounds, {
       roads: streets,
       blocked: [field.fieldRing, field.plazaRing, field.practiceRing, field.forumRing],
@@ -463,6 +480,17 @@ function addData(base) {
       "hillshade-shadow-color": "#9d9078",
       "hillshade-highlight-color": "#fffaf2",
       "hillshade-accent-color": "#d7c4a4",
+    },
+  });
+  map.addLayer({
+    id: "contours",
+    type: "line",
+    source: geo("contours.geojson"),
+    layout: { visibility: state.terrainView ? "visible" : "none", "line-join": "round" },
+    paint: {
+      "line-color": "#635435",
+      "line-opacity": ["case", ["==", ["%", ["get", "m"], 20], 0], 0.78, 0.44],
+      "line-width": ["case", ["==", ["%", ["get", "m"], 20], 0], 2, 1.25],
     },
   });
   map.addLayer({
@@ -1022,7 +1050,7 @@ function renderDirectory() {
     for (const place of items) section.append(directoryButton(place));
     rootEl.append(section);
   }
-  $("dir-count").textContent = `${count}곳 · 공식 캠퍼스맵·주차안내 기준`;
+  $("dir-count").textContent = `${count}곳 · 캠퍼스맵·입학처·주차안내 기준`;
 }
 
 function directoryButton(place) {
@@ -1123,7 +1151,11 @@ function scheduleLabels() {
   }
 }
 
+const terrainLandmarks = new Set(["paljeongdo", "b45", "b48", "sculpture"]);
 function shouldShowLabel(place) {
+  if (state.terrainView && state.labelMode !== "hidden") {
+    return terrainLandmarks.has(place.id) || place.id === state.selectedId;
+  }
   if (state.labelMode === "hidden" && place.id !== state.selectedId && place.id !== state.fromId && place.id !== state.toId) {
     return false;
   }
@@ -1151,7 +1183,7 @@ function layoutLabels() {
   const shown = new Set();
   for (const place of ranked) {
     const el = labelEls.get(place.id);
-    const point = project(place.lon, place.lat, state.is3d ? (state.heights.get(place.footprintId) || 0) * 0.9 : 0);
+    const point = project(place.lon, place.lat, state.is3d && !state.terrainView ? (state.heights.get(place.footprintId) || 0) * 0.9 : 0);
     if (!point || point.x < -20 || point.y < -20 || point.x > width + 20 || point.y > height + 20) {
       el.style.display = "none";
       continue;
@@ -1203,7 +1235,7 @@ function layoutLabels() {
 function labelRank(place) {
   if (place.id === state.selectedId) return 0;
   if (place.id === state.fromId || place.id === state.toId) return 1;
-  if (place.id === "paljeongdo") return 1.5;
+  if (terrainLandmarks.has(place.id)) return 1.5;
   if (court[place.id]) return 1.6;
   if (place.category === "parking") return 2;
   if (place.category === "building" || place.category === "gate") return 3;
@@ -1432,7 +1464,7 @@ function fillDetail(place) {
     $("d-height"),
     building ? [HEIGHT_NOTE[building.heightSource] || "", building.appearanceNote || ""].filter(Boolean).join(" ") : "",
   );
-  const outline = court[place.id] ? "" : parking ? "자동차 경로는 제공하지 않습니다." : place.footprintId
+  const outline = place.id === "sculpture" || court[place.id] ? "" : parking ? "자동차 경로는 제공하지 않습니다." : place.footprintId
     ? "건물 윤곽은 OpenStreetMap 자료입니다."
     : "대응하는 건물 윤곽을 확인하지 못해 공식 좌표의 지점으로만 표시합니다.";
   setField($("d-note"), [place.note, outline].filter(Boolean).join(" "));
@@ -1445,7 +1477,7 @@ function fillDetail(place) {
     button.addEventListener("click", () => choosePlace(item.id));
     related.append(button);
   }
-  setField($("d-source"), court[place.id] ? "동국대학교 캠퍼스 명소 · OpenStreetMap 위치 참고" : parking ? "주차 구역·진입 안내: 동국대학교 공식 주차안내" : "이름·번호·위치: 동국대학교 공식 캠퍼스맵 (2026-12-15 확인)");
+  setField($("d-source"), place.id === "sculpture" ? "동국대학교 입학처 2027학년도 가이드북 44쪽" : court[place.id] ? "동국대학교 캠퍼스 명소 · OpenStreetMap 위치 참고" : parking ? "주차 구역·진입 안내: 동국대학교 공식 주차안내" : "이름·번호·위치: 동국대학교 공식 캠퍼스맵 (2026-12-15 확인)");
   $("d-from").disabled = parking;
   $("d-to").disabled = parking;
 }
@@ -1542,6 +1574,8 @@ function setTerrainView(on) {
     if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", on ? 0.38 : 1);
   }
   if (map.getLayer("stair-signs")) map.setLayoutProperty("stair-signs", "visibility", on ? "none" : "visible");
+  if (map.getLayer("contours")) map.setLayoutProperty("contours", "visibility", on ? "visible" : "none");
+  scheduleLabels();
   if (map.getLayer("hillshade")) {
     map.setPaintProperty("hillshade", "hillshade-exaggeration", on ? 0.88 : 0.34);
     map.setPaintProperty("hillshade", "hillshade-shadow-color", on ? "#544b3d" : "#9d9078");

@@ -1,5 +1,4 @@
 import { decorateBuildings, createCampusLayer } from "./buildings3d.js";
-import { createCityLayer } from "./city.js";
 import { buildGrounds, buildGroundShade, fitSurveyedCanopies, schematicPlanting, slopeDressing, tagCampusGrounds, withoutElongatedTracks } from "./landscape.js";
 import { indexGraph, planRoute } from "./route.js";
 
@@ -50,7 +49,7 @@ const state = {
   generic: false,
   fromId: null,
   toId: null,
-  is3d: false,
+  is3d: true,
   orbit: false,
   suppressClick: false,
   orbitDragged: false,
@@ -61,8 +60,8 @@ const map = new maplibregl.Map({
   style: style(root),
   center: [127.00072, 37.55802],
   zoom: 17.02,
-  pitch: 0,
-  bearing: 0,
+  pitch: 52,
+  bearing: -20,
   fadeDuration: 0,
   maxTileCacheSize: 256,
   refreshExpiredTiles: false,
@@ -325,6 +324,7 @@ function addData(base) {
   map.addSource("roads", { type: "geojson", data: `${base}data/roads.geojson` });
   map.addSource("paths", { type: "geojson", data: `${base}data/paths.geojson` });
   map.addSource("buildings", geo("buildings.geojson"));
+  map.addSource("context-stable", {type:"geojson",data:{type:"FeatureCollection",features:state.contextFeatures || []}});
   map.addSource("trees", { type: "geojson", data: emptyCollection() });
   Promise.all([
     load("data/land.geojson"),
@@ -635,19 +635,17 @@ function addData(base) {
   map.addLayer({
     id: "context-buildings",
     type: "fill-extrusion",
-    source: "buildings",
+    source: "context-stable",
     filter: ["==", ["get", "role"], "context"],
     paint: {
       ...extrusion,
-      "fill-extrusion-color": "#f0c27a",
-      "fill-extrusion-opacity": 0,
+      "fill-extrusion-color": "#d9dcdf",
+      "fill-extrusion-opacity": 1,
     },
   });
-  state.cityLayer = createCityLayer(state.contextFeatures || []);
-  map.addLayer(state.cityLayer);
   state.campusLayer = createCampusLayer(state.campusFeatures);
   map.addLayer(state.campusLayer);
-  map.addLayer({id:"context-flat",type:"fill",source:"buildings",filter:["==",["get","role"],"context"],paint:{"fill-color":"#d9dcdf","fill-outline-color":"#aab0b5"}});
+  map.addLayer({id:"context-flat",type:"fill",source:"context-stable",filter:["==",["get","role"],"context"],paint:{"fill-color":"#d9dcdf","fill-outline-color":"#aab0b5"}});
   map.addLayer({id:"campus-flat",type:"fill",source:"buildings",filter:["!=" ,["get","role"],"context"],paint:{"fill-color":"#e5c9a4","fill-outline-color":"#886c50"}});
   map.addLayer({
     id: "trunks",
@@ -1335,7 +1333,7 @@ function syncDimensionalLayers() {
   if(state.lastDimension===three)return;
   state.lastDimension=three;
   for(const id of ["campus-flat","context-flat","trees-flat"])if(map.getLayer(id))map.setLayoutProperty(id,"visibility",three?"none":"visible");
-  for(const id of ["canopy","trunks"])if(map.getLayer(id))map.setLayoutProperty(id,"visibility",three?"visible":"none");
+  for(const id of ["canopy","trunks","context-buildings"])if(map.getLayer(id))map.setLayoutProperty(id,"visibility",three?"visible":"none");
   for(const layer of [state.campusLayer,state.cityLayer])if(layer)layer.hidden=!three;
   map.triggerRepaint();
 }

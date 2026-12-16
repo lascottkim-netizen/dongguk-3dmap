@@ -249,7 +249,9 @@ function stairTreads(paths) {
       total += length;
     }
     let segmentIndex = 0;
-    for (let distance = 1.25; distance < total - 1.25; distance += 2.5) {
+    const count = Math.max(1, Math.round(total / 2.5));
+    for (let mark = 0; mark < count; mark += 1) {
+      const distance = total * (mark + 0.5) / count;
       while (segmentIndex < segments.length - 1 && distance > segments[segmentIndex].start + segments[segmentIndex].length) segmentIndex += 1;
       const segment = segments[segmentIndex];
       if (!segment) break;
@@ -371,7 +373,7 @@ function addData(base) {
   map.addSource("slope", { type: "geojson", data: emptyCollection() });
   map.addSource("campus", { type: "geojson", data: `${base}data/campus.geojson` });
   map.addSource("roads", { type: "geojson", data: `${base}data/roads.geojson` });
-  map.addSource("paths", { type: "geojson", data: `${base}data/paths.geojson` });
+  map.addSource("paths", { type: "geojson", data: emptyCollection() });
   map.addSource("stair-treads", { type: "geojson", data: emptyCollection() });
   map.addSource("buildings", geo("buildings.geojson"));
   map.addSource("context-stable", {type:"geojson",data:{type:"FeatureCollection",features:state.contextFeatures || []}});
@@ -382,11 +384,18 @@ function addData(base) {
     load("data/roads.geojson"),
     load("data/campus.geojson"),
     load("data/trees.geojson"),
-  ]).then(([land, paths, roads, campus, trees]) => {
+    load("data/walk-review.json").catch(() => []),
+  ]).then(([land, paths, roads, campus, trees, reviews]) => {
     const streets = withoutLotOutlines(roads);
     const campusRing = campus.features[0].geometry.coordinates[0];
     const walks = withoutExteriorStairs(paths, campusRing);
     map.getSource("roads").setData(streets);
+    const byLine = new Map(reviews.map(r => [JSON.stringify(r.coordinates), r]));
+    for (const feature of walks.features) {
+      const review = byLine.get(JSON.stringify(feature.geometry.coordinates));
+      if (!review || (review.kind === "steps" ? "steps" : "footway") !== feature.properties.kind) continue;
+      Object.assign(feature.properties, { review: review.kind, way: review.way });
+    }
     map.getSource("paths").setData(walks);
     map.getSource("stair-treads").setData(stairTreads(walks));
     const grounds = tagCampusGrounds(withoutElongatedTracks(land));
@@ -653,7 +662,11 @@ function addData(base) {
     source: "paths",
     filter: ["!=", ["get", "routeKind"], 1],
     paint: {
-      "line-color": ["match", ["get", "kind"], "steps", "#caa16b", "#d5c6af"],
+      "line-color": ["case",
+        ["==", ["get", "kind"], "steps"], "#caa16b",
+        ["==", ["get", "review"], "slope"], "#65b6b2",
+        ["==", ["get", "review"], "plaza"], "#fff4d8",
+        "#d5c6af"],
       "line-width": pathRibbon(1),
     },
     layout: { "line-cap": "butt", "line-join": "round" },
@@ -1280,6 +1293,40 @@ function openFeature(feature, lngLat) {
   choosePlace(best, { fly: false });
 }
 
+const walkReviews = {
+  steps: ["정각원 앞 금강계단", "5·9·11쪽"],
+  slope: ["헐떡고개 경사로 · 체육관~본관 방향", "6쪽"],
+  plaza: ["팔정도 보행로 · 사진상 평지 추정", "3·4·9·11쪽"],
+};
+
+function showWalk(event) {
+  if (!map.getLayer("paths")) return false;
+  const hits = map.queryRenderedFeatures(event.point, { layers: ["paths", "slope-paths"] });
+  const hit = hits.find(f => f.properties.review) || hits.find(f => f.properties.kind === "steps") || hits[0];
+  if (!hit) return false;
+  const { kind, review, way } = hit.properties;
+  const schematic = hit.layer.id === "slope-paths";
+  const box = document.createElement("div");
+  const heading = document.createElement("strong");
+  heading.textContent = walkReviews[review]?.[0] || (schematic ? "산책로 예시 · 실제 위치 미확인"
+    : kind === "steps" ? "계단" : "보행로 · 계단 및 경사 여부 미확인");
+  box.append(heading);
+  function link(label, href) {
+    const a = document.createElement("a");
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = label;
+    box.append(document.createElement("br"), a);
+  }
+  if (review) link("동국대 연등설치계획(안) " + walkReviews[review][1], "https://gm.dongguk.edu/article/bid/detail/195743");
+  if (!schematic) link("OpenStreetMap · " + kind, way ? "https://www.openstreetmap.org/way/" + way
+    : "https://www.openstreetmap.org/#map=19/" + event.lngLat.lat + "/" + event.lngLat.lng);
+  new maplibregl.Popup({ className: "walk-info", maxWidth: "260px" })
+    .setLngLat(event.lngLat).setDOMContent(box).addTo(map);
+  return true;
+}
+
 function onMapClick(event) {
   if (state.suppressClick || state.orbitDragged) {
     state.suppressClick = false;
@@ -1296,6 +1343,7 @@ function onMapClick(event) {
       return;
     }
   }
+  if (showWalk(event)) return;
   const campus = campusAt(event.lngLat.lng, event.lngLat.lat);
   if (campus) {
     openFeature(campus, event.lngLat);

@@ -346,7 +346,11 @@ body.terrain-view .terrain-note { display: block; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
 .swatch.campus { background: linear-gradient(180deg, #d9cbb8 40%, #8eb4c6 40% 70%, #6d655c 70%); }
 .swatch.city { background: #c9c0b3; }
-.swatch.path { background: #f4efe4; border: 1px solid #b7a48c; }
+.swatch.ramp { background: #65b6b2; border: 1px solid #37736f; }
+.walk-info { z-index: 3; }
+.walk-info .maplibregl-popup-content { padding: 12px 24px 12px 14px; line-height: 1.65; }
+.walk-info a { color: #006563; }
+.swatch.path { background: #fff4d8; border: 1px solid #b7a48c; }
 .swatch.stairs { background: repeating-linear-gradient(0deg, #caa16b 0 2px, #634936 2px 3px); border: 1px solid #946e43; }
 .swatch.tree { background: #3e7a46; border-radius: 50%; }
 .swatch.entrance { background: #0e7490; border: 2px solid #fffaf3; border-radius: 50%; }

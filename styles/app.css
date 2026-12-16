@@ -348,6 +348,7 @@ body.terrain-view .terrain-note { display: block; }
 .swatch.city { background: #c9c0b3; }
 .swatch.path { background: #f4efe4; border: 1px solid #b7a48c; }
 .swatch.tree { background: #3e7a46; border-radius: 50%; }
+.swatch.entrance { background: #0e7490; border: 2px solid #fffaf3; border-radius: 50%; }
 
 #detail {
   position: absolute;

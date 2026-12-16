@@ -143,6 +143,7 @@ async function boot() {
     $("tilt-val").textContent = `${pitch}°`;
     state.is3d = pitch > 2;
     if (map.getLayer("campus-flat")) syncDimensionalLayers();
+    syncEntranceLayers();
     $("mode").textContent = state.is3d ? "3D" : "2D";
     $("mode").setAttribute("aria-pressed", String(state.is3d));
   });
@@ -397,7 +398,8 @@ function addData(base) {
       })
       .catch((error) => console.error(error));
   });
-  map.addSource("entrances", { type: "geojson", data: `${base}data/entrances.geojson` });
+  map.addSource("campus-entrances", { type: "geojson", data: `${base}data/campus-entrances.geojson` });
+  map.addSource("entrance-doors", { type: "geojson", data: `${base}data/entrance-doors.geojson` });
   map.addSource("route", { type: "geojson", data: emptyCollection() });
   map.addSource("transit-landmarks",{type:"geojson",data:{type:"FeatureCollection",features:[
     {type:"Feature",properties:{name:"동대입구역",line:"3"},geometry:{type:"Point",coordinates:[127.0054,37.5591]}},
@@ -689,17 +691,30 @@ function addData(base) {
   map.addLayer({id:"trees-flat",type:"fill",source:"trees",filter:["==",["get","part"],"canopy"],paint:{"fill-color":"#5a9956","fill-outline-color":"#37734a","fill-opacity":0.9}});
   syncDimensionalLayers();
   map.addLayer({
-    id: "entrances",
-    type: "circle",
-    source: "entrances",
-    layout: { visibility: "none" },
+    id: "entrance-doors",
+    type: "fill-extrusion",
+    source: "entrance-doors",
+    minzoom: 16.8,
     paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 3, 18, 6],
-      "circle-color": "#0e7490",
-      "circle-stroke-width": 1.5,
+      "fill-extrusion-color": "#174f63",
+      "fill-extrusion-base": 0.1,
+      "fill-extrusion-height": 2.5,
+      "fill-extrusion-opacity": 0.95,
+    },
+  });
+  map.addLayer({
+    id: "campus-entrance-points",
+    type: "circle",
+    source: "campus-entrances",
+    minzoom: 16.8,
+    paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 16.8, 4, 18, 6],
+      "circle-color": ["match", ["get", "source"], "동국대학교 공식 캠퍼스맵", "#c96330", "#0e7490"],
+      "circle-stroke-width": 2,
       "circle-stroke-color": "#fffaf3",
     },
   });
+  syncEntranceLayers();
   map.addLayer({
     id: "route-casing",
     type: "line",
@@ -810,8 +825,7 @@ function bindUi() {
     });
   });
   $("show-entrances").addEventListener("change", () => {
-    if (!map.getLayer("entrances")) return;
-    map.setLayoutProperty("entrances", "visibility", $("show-entrances").checked ? "visible" : "none");
+    syncEntranceLayers();
   });
   $("d-close").addEventListener("click", () => {
     $("detail").hidden = true;
@@ -1214,6 +1228,16 @@ function onMapClick(event) {
     state.orbitDragged = false;
     return;
   }
+  if (map.getLayer("campus-entrance-points")) {
+    const entrance = map.queryRenderedFeatures(event.point, { layers: ["campus-entrance-points"] })[0];
+    if (entrance) {
+      new maplibregl.Popup({ closeButton: true, maxWidth: "250px" })
+        .setLngLat(entrance.geometry.coordinates)
+        .setText(`${entrance.properties.buildingNames} 입구 · ${entrance.properties.source}`)
+        .addTo(map);
+      return;
+    }
+  }
   const campus = campusAt(event.lngLat.lng, event.lngLat.lat);
   if (campus) {
     openFeature(campus, event.lngLat);
@@ -1357,6 +1381,11 @@ function syncDimensionalLayers() {
   for(const layer of [state.campusLayer,state.cityLayer])if(layer)layer.hidden=!three||state.terrainView;
   map.triggerRepaint();
 }
+function syncEntranceLayers() {
+  const show = $("show-entrances").checked && !state.terrainView;
+  if (map.getLayer("campus-entrance-points")) map.setLayoutProperty("campus-entrance-points", "visibility", show ? "visible" : "none");
+  if (map.getLayer("entrance-doors")) map.setLayoutProperty("entrance-doors", "visibility", show && state.is3d ? "visible" : "none");
+}
 const TERRAIN_HIDDEN = ["ground-shade", "land", "campus-ground", "woods", "forum", "plantings", "grounds", "markings", "shadows", "lawn-edge", "campus-flat", "context-flat", "context-buildings", "trunks", "canopy", "trees-flat"];
 const TERRAIN_CONTEXT_LINES = ["slope-casing", "slope-paths", "road-casing", "roads", "paths-casing", "paths", "service-casing", "service-paths"];
 
@@ -1377,6 +1406,7 @@ function setTerrainView(on) {
   }
   state.lastDimension = null;
   syncDimensionalLayers();
+  syncEntranceLayers();
 }
 function setDimensional(three) {
   // Keep terrain and GPU meshes loaded across tilt changes.

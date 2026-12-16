@@ -67,3 +67,16 @@ http://127.0.0.1:8765/ 를 엽니다. `file://`로 열면 모듈과 데이터 �
 - `CAMPUS_OVERTURE` — Overture 건물 NDJSON (없으면 주변의 추가 건물을 넣지 않습니다)
 
 지형 타일은 Mapzen Terrarium `s3://elevation-tiles-prod`에서 받아 `terrain/{z}/{x}/{y}.png`에 둡니다. 지도가 요청하는 범위는 z11–z15, 경도 126.991–127.0065, 위도 37.5535–37.5635 근처입니다.
+
+### 지형 정확도와 자료 교체
+
+현재 타일은 Mapzen의 **실제 공개 고도자료를 가공한 지도 타일**이지 캠퍼스를 측량한 고정밀 DEM이 아닙니다. z15의 256픽셀 격자가 약 3m로 보이더라도 원자료의 측량 해상도가 3m라는 뜻은 아닙니다. 캠퍼스 운동장 다각형 안의 현재 타일 표본은 약 67.6–92.8m, 광장은 약 65.3–77.8m로, 평탄해야 할 장소의 높이가 크게 달라집니다. 이 값으로 지형의 정확도를 주장하거나 건물 입구·계단 높이를 결정하지 마세요. 실제 캠퍼스 경사를 보존하면서 평탄한 구역을 정확히 표시하려면 재배포가 허용된 고정밀 지표면 DEM이나 측량 성과가 필요합니다.
+
+2026-12-16에 확인한 자료 경로와 제약은 다음과 같습니다.
+
+- [국토지리정보원 DEM](https://www.data.go.kr/data/15059920/fileData.do)은 국토정보플랫폼을 통한 다운로드를 안내합니다. 데이터셋 전체의 “이용허락범위 제한 없음” 표기만으로 개별 고정밀 성과의 공개·재배포 권한을 단정하지 않았습니다.
+- [수치표고모형의 구축 및 관리 등에 관한 규정](https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000272806&chrClsCd=010201) 제55조는 공개 가능한 90m DEM을 규정합니다. [국가공간정보 세부 분류기준](https://www.law.go.kr/LSW/flDownload.do?bylClsCd=200201&flNm=%5B%EB%B3%84%ED%91%9C+1%5D+%EA%B5%AD%EA%B0%80%EA%B3%B5%EA%B0%84%EC%A0%95%EB%B3%B4+%EC%84%B8%EB%B6%84%EB%A5%98%EA%B8%B0%EC%A4%80&flSeq=150743947)은 90m보다 정밀한 3차원 정보의 공개를 제한합니다. 개별 자료 제공기관의 확인 없이 1m·5m DEM을 저장소나 사이트에 올리지 않습니다.
+- [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)은 공개 접근이 가능하지만 건물과 수목을 포함하는 약 30m DSM입니다. 캠퍼스 평탄면의 정확도를 높일 근거로 쓰기 어렵습니다.
+- 서울시의 [1:1,000 수치지형도](https://news.seoul.go.kr/gov/archives/528208)는 공개 도엽만 다운로드할 수 있다고 안내하지만, 등고선에서 만든 지형의 공개 조건은 별도로 확인해야 합니다.
+
+원본 Mapzen 타일에서 발견한 두 결함(남쪽 경계의 −2,400m 세로 줄 256픽셀과 인접 저배율 타일의 잘못된 픽셀 17개)은 인접한 정상 고도값으로 보간해 고쳤습니다. 이는 결함 수선이며 새 측량 자료가 아닙니다. `python3 scripts/repair_terrain_artifacts.py --check`로 수선한 타일을 점검할 수 있습니다. 원본 타일에서 수선을 다시 만들 때만 `--check` 없이 실행하세요. Pillow가 필요합니다.

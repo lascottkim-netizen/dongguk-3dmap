@@ -50,7 +50,7 @@ const state = {
   generic: false,
   fromId: null,
   toId: null,
-  is3d: true,
+  is3d: false,
   orbit: false,
   suppressClick: false,
   orbitDragged: false,
@@ -61,8 +61,11 @@ const map = new maplibregl.Map({
   style: style(root),
   center: [127.00072, 37.55802],
   zoom: 17.02,
-  pitch: 52,
-  bearing: -20,
+  pitch: 0,
+  bearing: 0,
+  fadeDuration: 0,
+  maxTileCacheSize: 256,
+  refreshExpiredTiles: false,
   maxPitch: 70,
   minZoom: 14.15,
   maxZoom: 18.6,
@@ -123,6 +126,8 @@ async function boot() {
   };
   if (map.isStyleLoaded()) startMap();
   else map.on("load", startMap);
+  map.on("move", scheduleLabels);
+  map.on("idle", scheduleLabels);
   map.on("render", scheduleLabels);
   map.on("moveend", scheduleLabels);
   map.on("error", (event) => console.error(event.error || event));
@@ -133,7 +138,8 @@ async function boot() {
     const pitch = Math.round(map.getPitch());
     $("tilt").value = String(pitch);
     $("tilt-val").textContent = `${pitch}°`;
-    state.is3d = pitch > 2 && !!map.getTerrain();
+    state.is3d = pitch > 2;
+    if (map.getLayer("campus-flat")) syncDimensionalLayers();
     $("mode").textContent = state.is3d ? "3D" : "2D";
     $("mode").setAttribute("aria-pressed", String(state.is3d));
   });
@@ -161,7 +167,7 @@ function style(base) {
   return {
     version: 8,
     sources: { dem: { type: "raster-dem", tiles: [dem], encoding: "terrarium", tileSize: 256, minzoom: 11, maxzoom: 15 } },
-    terrain: { source: "dem", exaggeration: 1.45 },
+    terrain: { source: "dem", exaggeration: 1 },
     sky: {
       "sky-color": "#d7e8f8",
       "horizon-color": "#f8f4e8",
@@ -540,7 +546,7 @@ function addData(base) {
     type: "line",
     source: "slope",
     paint: {
-      "line-color": ["match", ["get", "kind"], "steps", "#c49255", "#d4c09a"],
+      "line-color": ["match", ["get", "kind"], "steps", "#946e43", "#a69a87"],
       "line-width": pathRibbon(1.24),
     },
     layout: { "line-cap": "round", "line-join": "round" },
@@ -550,7 +556,7 @@ function addData(base) {
     type: "line",
     source: "slope",
     paint: {
-      "line-color": ["match", ["get", "kind"], "steps", "#f3d2a4", "#fffdf8"],
+      "line-color": ["match", ["get", "kind"], "steps", "#caa16b", "#d5c6af"],
       "line-width": pathRibbon(1.05),
     },
     layout: { "line-cap": "round", "line-join": "round" },
@@ -560,7 +566,7 @@ function addData(base) {
     type: "line",
     source: "roads",
     paint: {
-      "line-color": "#c8bdb0",
+      "line-color": "#85898b",
       "line-width": roadRibbon(1.12),
       "line-opacity": 1,
     },
@@ -571,7 +577,7 @@ function addData(base) {
     type: "line",
     source: "roads",
     paint: {
-      "line-color": "#f4f1ea",
+      "line-color": ["match",["get","class"],["primary","secondary","tertiary"],"#b4b8ba","#c4c7c8"],
       "line-width": roadRibbon(1),
       "line-opacity": 1,
     },
@@ -583,7 +589,7 @@ function addData(base) {
     source: "paths",
     filter: ["!=", ["get", "routeKind"], 1],
     paint: {
-      "line-color": ["match", ["get", "kind"], "steps", "#c49255", "#d4c09a"],
+      "line-color": ["match", ["get", "kind"], "steps", "#946e43", "#a69a87"],
       "line-width": pathRibbon(1.24),
     },
     layout: { "line-cap": "butt", "line-join": "round" },
@@ -594,7 +600,7 @@ function addData(base) {
     source: "paths",
     filter: ["!=", ["get", "routeKind"], 1],
     paint: {
-      "line-color": ["match", ["get", "kind"], "steps", "#f3d2a4", "#fffdf8"],
+      "line-color": ["match", ["get", "kind"], "steps", "#caa16b", "#d5c6af"],
       "line-width": pathRibbon(1),
     },
     layout: { "line-cap": "butt", "line-join": "round" },
@@ -605,7 +611,7 @@ function addData(base) {
     source: "paths",
     filter: ["==", ["get", "routeKind"], 1],
     paint: {
-      "line-color": "#ddd4c6",
+      "line-color": "#93918b",
       "line-width": pathRibbon(1.2),
     },
     layout: { "line-cap": "butt", "line-join": "round" },
@@ -616,7 +622,7 @@ function addData(base) {
     source: "paths",
     filter: ["==", ["get", "routeKind"], 1],
     paint: {
-      "line-color": "#f3efe6",
+      "line-color": "#bdb9af",
       "line-width": pathRibbon(0.9),
     },
     layout: { "line-cap": "butt", "line-join": "round" },
@@ -641,6 +647,8 @@ function addData(base) {
   map.addLayer(state.cityLayer);
   state.campusLayer = createCampusLayer(state.campusFeatures);
   map.addLayer(state.campusLayer);
+  map.addLayer({id:"context-flat",type:"fill",source:"buildings",filter:["==",["get","role"],"context"],paint:{"fill-color":"#d9dcdf","fill-outline-color":"#aab0b5"}});
+  map.addLayer({id:"campus-flat",type:"fill",source:"buildings",filter:["!=" ,["get","role"],"context"],paint:{"fill-color":"#e5c9a4","fill-outline-color":"#886c50"}});
   map.addLayer({
     id: "trunks",
     type: "fill-extrusion",
@@ -675,6 +683,8 @@ function addData(base) {
       "fill-extrusion-opacity": 0.92,
     },
   });
+  map.addLayer({id:"trees-flat",type:"fill",source:"trees",filter:["==",["get","part"],"canopy"],paint:{"fill-color":"#5a9956","fill-outline-color":"#37734a","fill-opacity":0.9}});
+  syncDimensionalLayers();
   map.addLayer({
     id: "entrances",
     type: "circle",
@@ -769,7 +779,7 @@ function bindUi() {
   });
   $("tilt").addEventListener("input", () => {
     const pitch = Number($("tilt").value);
-    if (pitch > 0 && !map.getTerrain()) map.setTerrain({ source: "dem", exaggeration: 1.45 });
+    if (pitch > 0 && !map.getTerrain()) map.setTerrain({ source: "dem", exaggeration: 1 });
     map.setPitch(pitch);
   });
   $("orbit").addEventListener("click", () => {
@@ -989,10 +999,14 @@ function paintLabels() {
 }
 
 let layingOut = false;
+let lastLabelFrame="";
 function scheduleLabels() {
   // Run in the render callback. The style stays dirty while terrain loads, so
   // waiting for isStyleLoaded() or the next frame kept labels at the first camera.
-  if (layingOut) return;
+  const c=map.getCenter();
+  const key=[c.lng,c.lat,map.getZoom(),map.getPitch(),map.getBearing(),map.transform.elevation,map.getCanvas().clientWidth,map.getCanvas().clientHeight,state.filter,state.labelMode,state.selectedId,state.fromId,state.toId].join("|");
+  if (layingOut || key===lastLabelFrame) return;
+  lastLabelFrame=key;
   layingOut = true;
   try {
     layoutLabels();
@@ -1316,23 +1330,19 @@ function viewPadding() {
   return { top: 24, right: 84, bottom: 36, left: 24 };
 }
 
+function syncDimensionalLayers() {
+  const three=state.is3d;
+  if(state.lastDimension===three)return;
+  state.lastDimension=three;
+  for(const id of ["campus-flat","context-flat","trees-flat"])if(map.getLayer(id))map.setLayoutProperty(id,"visibility",three?"none":"visible");
+  for(const id of ["canopy","trunks"])if(map.getLayer(id))map.setLayoutProperty(id,"visibility",three?"visible":"none");
+  for(const layer of [state.campusLayer,state.cityLayer])if(layer)layer.hidden=!three;
+  map.triggerRepaint();
+}
 function setDimensional(three) {
-  state.is3d = three;
-  if (three) {
-    map.setTerrain({ source: "dem", exaggeration: 1.45 });
-    state.campusLayer?.setTerrain(true);
-    state.cityLayer?.setTerrain(true);
-    map.easeTo({ pitch: Math.max(48, map.getPitch() || 54), duration: 450 });
-  } else {
-    map.easeTo({ pitch: 0, duration: 450 });
-    map.once("moveend", () => {
-      if (!state.is3d) {
-        map.setTerrain(null);
-        state.campusLayer?.setTerrain(false);
-        state.cityLayer?.setTerrain(false);
-      }
-    });
-  }
+  // Keep terrain and GPU meshes loaded across tilt changes.
+  map.easeTo({pitch:three?52:0,duration:350});
+
 }
 
 function search(query) {

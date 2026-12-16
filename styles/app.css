@@ -232,6 +232,10 @@ a { color: inherit; }
 .place-label.on { background: #2a2118; color: white; }
 .place-label.on .num { background: #ffe7a3; }
 .place-label .name { overflow: hidden; text-overflow: ellipsis; }
+.place-label.parking-label { border-color: #296f91; background: #f1fbff; color: #174c66; }
+.parking-badge { background: #16759a; color: #fff; }
+.parking-label .parking-badge { display: inline-grid; place-items: center; width: 21px; height: 21px; flex: none; border-radius: 5px; font-size: 12px; font-weight: 800; }
+.place-label.parking-label.on { background: #174c66; color: #fff; }
 
 #tools {
   position: absolute;

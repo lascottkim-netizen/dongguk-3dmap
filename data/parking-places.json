@@ -1,0 +1,32 @@
+[
+  {
+    "id": "parking-main",
+    "name": "동국대학교 지하주차장",
+    "mapLabel": "지하주차장",
+    "aliases": ["사회과학관 지하주차장", "경영관 지하주차장"],
+    "number": null,
+    "category": "parking",
+    "group": "주차장",
+    "lat": 37.557365634950126,
+    "lon": 127.00279545298971,
+    "footprintId": null,
+    "note": "사회과학관·경영관 지하의 주차 구역입니다. 학교 안내: 정문으로 들어와 오른쪽으로 진입합니다. 표시 지점은 두 건물의 공식 캠퍼스맵 좌표 중간이며 차량 입구의 실측 위치가 아닙니다.",
+    "nameSource": "dongguk-parking-guide",
+    "defaultVisible": true
+  },
+  {
+    "id": "parking-library",
+    "name": "중앙도서관 지하주차장",
+    "mapLabel": "도서관 지하주차장",
+    "aliases": ["도서관 주차장"],
+    "number": null,
+    "category": "parking",
+    "group": "주차장",
+    "lat": 37.557976090318114,
+    "lon": 126.99909175310334,
+    "footprintId": null,
+    "note": "중앙도서관 지하의 주차 구역입니다. 학교 안내: 정문으로 들어와 원흥관과 본관 후면을 지나 진입합니다. 표시 지점은 중앙도서관의 공식 캠퍼스맵 좌표이며 차량 입구의 실측 위치가 아닙니다.",
+    "nameSource": "dongguk-parking-guide",
+    "defaultVisible": true
+  }
+]

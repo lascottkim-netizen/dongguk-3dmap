@@ -4,18 +4,20 @@ import { indexGraph, planRoute } from "./route.js";
 
 const root = new URL(".", window.location.href).href;
 const FILTERS = [
-  { id: "main", label: "주요", categories: ["building", "gate", "outdoor", "monument", "food"] },
+  { id: "main", label: "주요", categories: ["building", "gate", "outdoor", "monument", "food", "parking"] },
   { id: "all", label: "전체", categories: null },
   { id: "building", label: "건물", categories: ["building"] },
   { id: "outdoor", label: "출입·야외", categories: ["gate", "outdoor", "monument"] },
+  { id: "parking", label: "주차", categories: ["parking"] },
   { id: "food", label: "식당·카페", categories: ["food"] },
   { id: "shop", label: "편의", categories: ["shop", "lounge", "bank", "other"] },
   { id: "amenity", label: "시설", categories: ["amenity"] },
 ];
-const GROUP_ORDER = ["건물", "출입구", "야외", "기념", "식당·카페", "매점·기념품", "라운지·세미나", "은행", "편의시설", "기타"];
+const GROUP_ORDER = ["건물", "출입구", "주차장", "야외", "기념", "식당·카페", "매점·기념품", "라운지·세미나", "은행", "편의시설", "기타"];
 const ZOOM_FLOOR = {
   building: 0,
   gate: 0,
+  parking: 0,
   outdoor: 15.8,
   monument: 16.4,
   food: 16.85,
@@ -93,15 +95,16 @@ boot().catch((error) => {
 });
 
 async function boot() {
-  const [places, buildings, graph, meta] = await Promise.all([
+  const [officialPlaces, parkingPlaces, buildings, graph, meta] = await Promise.all([
     load("data/places.json"),
+    load("data/parking-places.json"),
     load("data/buildings.geojson"),
     load("data/walk-graph.json"),
     load("data/meta.json"),
   ]);
   decorateBuildings(buildings.features);
-  state.places = places;
-  state.byId = new Map(places.map((place) => [place.id, place]));
+  state.places = [...officialPlaces, ...parkingPlaces];
+  state.byId = new Map(state.places.map((place) => [place.id, place]));
   state.graph = graph;
   state.adj = indexGraph(graph);
   state.meta = meta;
@@ -931,7 +934,7 @@ function renderDirectory() {
     for (const place of items) section.append(directoryButton(place));
     rootEl.append(section);
   }
-  $("dir-count").textContent = `${count}곳 · 이름은 공식 캠퍼스맵 기준`;
+  $("dir-count").textContent = `${count}곳 · 공식 캠퍼스맵·주차안내 기준`;
 }
 
 function directoryButton(place) {
@@ -943,6 +946,12 @@ function directoryButton(place) {
     const badge = document.createElement("span");
     badge.className = "badge";
     badge.textContent = place.number;
+    button.append(badge);
+  }
+  if (place.category === "parking") {
+    const badge = document.createElement("span");
+    badge.className = "badge parking-badge";
+    badge.textContent = "P";
     button.append(badge);
   }
   const name = document.createElement("span");
@@ -964,7 +973,7 @@ function buildLabels() {
   for (const place of state.places) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "place-label";
+    button.className = place.category === "parking" ? "place-label parking-label" : "place-label";
     button.style.display = "none";
     button.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -983,6 +992,12 @@ function paintLabels() {
     el.classList.toggle("on", place.id === state.selectedId);
     el.classList.toggle("number-only", state.labelMode === "numbers" && !!place.number);
     el.replaceChildren();
+    if (state.labelMode !== "hidden" && place.category === "parking") {
+      const badge = document.createElement("span");
+      badge.className = "parking-badge";
+      badge.textContent = "P";
+      el.append(badge);
+    }
     if (state.labelMode !== "hidden" && place.number) {
       const num = document.createElement("span");
       num.className = "num";
@@ -992,7 +1007,7 @@ function paintLabels() {
     if (state.labelMode === "names" || (state.labelMode === "numbers" && !place.number)) {
       const name = document.createElement("span");
       name.className = "name";
-      name.textContent = place.name;
+      name.textContent = place.mapLabel || place.name;
       el.append(name);
     }
     el.setAttribute("aria-label", place.number ? `${place.number} ${place.name}` : place.name);
@@ -1079,9 +1094,10 @@ function layoutLabels() {
 function labelRank(place) {
   if (place.id === state.selectedId) return 0;
   if (place.id === state.fromId || place.id === state.toId) return 1;
-  if (place.category === "building" || place.category === "gate") return 2;
-  if (place.category === "outdoor" || place.category === "monument") return 3;
-  return 4;
+  if (place.category === "parking") return 2;
+  if (place.category === "building" || place.category === "gate") return 3;
+  if (place.category === "outdoor" || place.category === "monument") return 4;
+  return 5;
 }
 
 function overlaps(a, b) {
@@ -1250,6 +1266,7 @@ function choosePlace(id, options = {}) {
 
 function fillDetail(place) {
   $("detail").hidden = false;
+  const parking = place.category === "parking";
   setField($("d-group"), place.group);
   $("d-name").textContent = place.name;
   setField($("d-number"), place.number ? `공식 캠퍼스맵 번호 ${place.number}` : "");
@@ -1259,7 +1276,7 @@ function fillDetail(place) {
     $("d-height"),
     building ? [HEIGHT_NOTE[building.heightSource] || "", building.appearanceNote || ""].filter(Boolean).join(" ") : "",
   );
-  const outline = place.footprintId
+  const outline = parking ? "자동차 경로는 제공하지 않습니다." : place.footprintId
     ? "건물 윤곽은 OpenStreetMap 자료입니다."
     : "대응하는 건물 윤곽을 확인하지 못해 공식 좌표의 지점으로만 표시합니다.";
   setField($("d-note"), [place.note, outline].filter(Boolean).join(" "));
@@ -1272,9 +1289,9 @@ function fillDetail(place) {
     button.addEventListener("click", () => choosePlace(item.id));
     related.append(button);
   }
-  setField($("d-source"), "이름·번호·위치: 동국대학교 공식 캠퍼스맵 (2026-12-15 확인)");
-  $("d-from").disabled = false;
-  $("d-to").disabled = false;
+  setField($("d-source"), parking ? "주차 구역·진입 안내: 동국대학교 공식 주차안내" : "이름·번호·위치: 동국대학교 공식 캠퍼스맵 (2026-12-15 확인)");
+  $("d-from").disabled = parking;
+  $("d-to").disabled = parking;
 }
 
 function setField(el, text) {
@@ -1394,8 +1411,8 @@ function normalize(value) {
   return value.toLowerCase().replace(/[\s().]/g, "");
 }
 
-function showSuggest(list, query, onPick) {
-  const hits = search(query);
+function showSuggest(list, query, onPick, forRoute = false) {
+  const hits = search(query).filter((place) => !forRoute || place.category !== "parking");
   list.replaceChildren();
   list.hidden = hits.length === 0;
   for (const place of hits) {
@@ -1429,10 +1446,10 @@ function bindEndpoint(inputId, listId, key) {
     input.value = place.name;
     drawRoute(true);
     layoutLabels();
-  }));
+  }, true));
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.isComposing) {
-      const hit = search(input.value)[0];
+      const hit = search(input.value).find((place) => place.category !== "parking");
       if (!hit) return;
       state[key] = hit.id;
       input.value = hit.name;

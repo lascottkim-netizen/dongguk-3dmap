@@ -529,6 +529,7 @@ class CampusLayer {
   }
 
   render(gl, matrix) {
+    if (this.hidden) return;
     if (!this.built) this.tryBuild();
     if (!this.built) return;
     gl.useProgram(this.program);

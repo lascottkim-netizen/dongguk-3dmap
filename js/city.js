@@ -76,6 +76,7 @@ class CityLayer {
   }
 
   render(gl, matrix) {
+    if (this.hidden) return;
     if (!this.built) this.tryBuild();
     if (!this.built) return;
     const drop = (this.terrainOn ? this.map.transform.elevation || 0 : 0) * this.scale;

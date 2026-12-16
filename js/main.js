@@ -228,6 +228,50 @@ function pathRibbon(scale) {
   return ["interpolate", ["linear"], ["zoom"], 15, at(1.45), 16, at(0.72), 17, at(0.44), 18, at(0.3)];
 }
 
+// Draw visible treads only on paths mapped as highway=steps in OpenStreetMap.
+function stairTreads(paths) {
+  const metersLon = 111320 * Math.cos((37.56 * Math.PI) / 180);
+  const metersLat = 111320;
+  const features = [];
+  for (const feature of paths.features) {
+    if (feature.properties?.kind !== "steps") continue;
+    const line = feature.geometry?.coordinates;
+    if (!line || line.length < 2) continue;
+    const segments = [];
+    let total = 0;
+    for (let i = 1; i < line.length; i += 1) {
+      const a = line[i - 1], b = line[i];
+      const dx = (b[0] - a[0]) * metersLon;
+      const dy = (b[1] - a[1]) * metersLat;
+      const length = Math.hypot(dx, dy);
+      if (length < 0.1) continue;
+      segments.push({ a, dx, dy, length, start: total });
+      total += length;
+    }
+    let segmentIndex = 0;
+    for (let distance = 1.25; distance < total - 1.25; distance += 2.5) {
+      while (segmentIndex < segments.length - 1 && distance > segments[segmentIndex].start + segments[segmentIndex].length) segmentIndex += 1;
+      const segment = segments[segmentIndex];
+      if (!segment) break;
+      const t = (distance - segment.start) / segment.length;
+      const lon = segment.a[0] + segment.dx * t / metersLon;
+      const lat = segment.a[1] + segment.dy * t / metersLat;
+      const nx = -segment.dy / segment.length;
+      const ny = segment.dx / segment.length;
+      const halfWidth = 2.35;
+      features.push({
+        type: "Feature",
+        properties: {},
+        geometry: { type: "LineString", coordinates: [
+          [lon - nx * halfWidth / metersLon, lat - ny * halfWidth / metersLat],
+          [lon + nx * halfWidth / metersLon, lat + ny * halfWidth / metersLat],
+        ] },
+      });
+    }
+  }
+  return { type: "FeatureCollection", features };
+}
+
 // Tiny context footprints inside the empty east parcels. They read as leftover
 // pads on the open ground. The tall block beside them stays.
 function lotPad(feature) {
@@ -328,6 +372,7 @@ function addData(base) {
   map.addSource("campus", { type: "geojson", data: `${base}data/campus.geojson` });
   map.addSource("roads", { type: "geojson", data: `${base}data/roads.geojson` });
   map.addSource("paths", { type: "geojson", data: `${base}data/paths.geojson` });
+  map.addSource("stair-treads", { type: "geojson", data: emptyCollection() });
   map.addSource("buildings", geo("buildings.geojson"));
   map.addSource("context-stable", {type:"geojson",data:{type:"FeatureCollection",features:state.contextFeatures || []}});
   map.addSource("trees", { type: "geojson", data: emptyCollection() });
@@ -343,6 +388,7 @@ function addData(base) {
     const walks = withoutExteriorStairs(paths, campusRing);
     map.getSource("roads").setData(streets);
     map.getSource("paths").setData(walks);
+    map.getSource("stair-treads").setData(stairTreads(walks));
     const grounds = tagCampusGrounds(withoutElongatedTracks(land));
     const field = buildGrounds(grounds);
     state.campusLayer?.setGrounds(field);
@@ -633,6 +679,18 @@ function addData(base) {
       "line-width": pathRibbon(0.9),
     },
     layout: { "line-cap": "butt", "line-join": "round" },
+  });
+  map.addLayer({
+    id: "stair-treads",
+    type: "line",
+    source: "stair-treads",
+    minzoom: 15.8,
+    paint: {
+      "line-color": "#634936",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 15.8, 1.1, 18, 2.1],
+      "line-opacity": 0.96,
+    },
+    layout: { "line-cap": "butt" },
   });
   const extrusion = {
     "fill-extrusion-height": ["get", "height"],
@@ -1387,7 +1445,7 @@ function syncEntranceLayers() {
   if (map.getLayer("entrance-doors")) map.setLayoutProperty("entrance-doors", "visibility", show && state.is3d ? "visible" : "none");
 }
 const TERRAIN_HIDDEN = ["ground-shade", "land", "campus-ground", "woods", "forum", "plantings", "grounds", "markings", "shadows", "lawn-edge", "campus-flat", "context-flat", "context-buildings", "trunks", "canopy", "trees-flat"];
-const TERRAIN_CONTEXT_LINES = ["slope-casing", "slope-paths", "road-casing", "roads", "paths-casing", "paths", "service-casing", "service-paths"];
+const TERRAIN_CONTEXT_LINES = ["slope-casing", "slope-paths", "road-casing", "roads", "paths-casing", "paths", "service-casing", "service-paths", "stair-treads"];
 
 function setTerrainView(on) {
   state.terrainView = on;

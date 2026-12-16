@@ -347,6 +347,7 @@ body.terrain-view .terrain-note { display: block; }
 .swatch.campus { background: linear-gradient(180deg, #d9cbb8 40%, #8eb4c6 40% 70%, #6d655c 70%); }
 .swatch.city { background: #c9c0b3; }
 .swatch.path { background: #f4efe4; border: 1px solid #b7a48c; }
+.swatch.stairs { background: repeating-linear-gradient(0deg, #caa16b 0 2px, #634936 2px 3px); border: 1px solid #946e43; }
 .swatch.tree { background: #3e7a46; border-radius: 50%; }
 .swatch.entrance { background: #0e7490; border: 2px solid #fffaf3; border-radius: 50%; }
 

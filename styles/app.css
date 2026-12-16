@@ -428,3 +428,9 @@ dialog .fine { color: var(--ink-soft); margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) {
   #panel { transition: none; }
 }
+
+/* High-contrast campus labels with stable sizing. */
+.place-label { border: 1.5px solid #735b43; border-radius: 7px; background: #fffdf8; padding: 3px 8px 3px 3px; font-weight: 650; box-shadow: 0 1px 3px #382b2240; }
+.place-label.on { border-color: #e0ad58; }
+.place-label.number-only { border: 0; }
+.place-label .num { flex-shrink: 0; }

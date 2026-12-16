@@ -153,7 +153,7 @@ export function schematicPlanting({ paths, roads, land, campusRing, buildings, f
   ];
   const placed = [];
   const features = [];
-  const cap = 96;
+  const cap = 160;
 
   const accept = (lon, lat, tone, scale) => {
     if (features.length >= cap * 2) return false;
@@ -162,10 +162,10 @@ export function schematicPlanting({ paths, roads, land, campusRing, buildings, f
     const y = lat * M_LAT;
     if (blocked.some((ring) => pointInRing(lon, lat, ring))) return false;
     if (woods.some((ring) => pointInRing(lon, lat, ring))) return false;
-    if (nearFootprint(lon, lat, footprints, 4.2)) return false;
+    if (nearFootprint(lon, lat, footprints, 3.5)) return false;
     const canopy = 2.2 * scale;
     if (clearance.some((point) => (point.x - x) ** 2 + (point.y - y) ** 2 < (point.r + canopy) ** 2)) return false;
-    if (placed.some((point) => (point.x - x) ** 2 + (point.y - y) ** 2 < 15 * 15)) return false;
+    if (placed.some((point) => (point.x - x) ** 2 + (point.y - y) ** 2 < 10 * 10)) return false;
     placed.push({ x, y });
     features.push(...treeParts(lon, lat, tone, scale));
     return true;
@@ -191,8 +191,8 @@ export function schematicPlanting({ paths, roads, land, campusRing, buildings, f
   }
 
   const bounds = lngLatBounds(campusRing);
-  for (let lon = bounds.west; lon <= bounds.east; lon += 22 / M_LON) {
-    for (let lat = bounds.south; lat <= bounds.north; lat += 22 / M_LAT) {
+  for (let lon = bounds.west; lon <= bounds.east; lon += 16 / M_LON) {
+    for (let lat = bounds.south; lat <= bounds.north; lat += 16 / M_LAT) {
       const jx = ((hash(lon, lat) % 5) - 2) * 1.4;
       const jy = ((hash(lat, lon) % 5) - 2) * 1.4;
       const tone = hash(lon, lat) % 11 === 0 ? 4 : hash(lat, lon) % 3;
@@ -204,7 +204,7 @@ export function schematicPlanting({ paths, roads, land, campusRing, buildings, f
     const box = lngLatBounds(ring);
     return box.north > SLOPE_FOCUS[1] && box.south < SLOPE_FOCUS[3] && box.east > SLOPE_FOCUS[0] && box.west < SLOPE_FOCUS[2];
   });
-  const slopeCap = features.length + 8;
+  const slopeCap = features.length + 32;
   for (let lat = SLOPE_FOCUS[3] - 18 / M_LAT; lat >= SLOPE_FOCUS[1] && features.length < slopeCap; lat -= 52 / M_LAT) {
     for (let lon = SLOPE_FOCUS[0] + 16 / M_LON; lon <= SLOPE_FOCUS[2] && features.length < slopeCap; lon += 56 / M_LON) {
       const jx = ((hash(lon, lat) % 5) - 2) * 2;

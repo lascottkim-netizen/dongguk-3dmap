@@ -1,5 +1,5 @@
 import { court, courtIcon } from "./paljeongdo.js";
-import { decorateBuildings, createCampusLayer } from "./buildings3d.js";
+import { decorateBuildings, createCampusLayer } from "./buildings3d.js?v=facades1";
 import { buildGrounds, buildGroundShade, fitSurveyedCanopies, schematicPlanting, slopeDressing, tagCampusGrounds, withoutElongatedTracks } from "./landscape.js";
 import { indexGraph, planRoute } from "./route.js";
 
@@ -1189,6 +1189,9 @@ function layoutLabels() {
       continue;
     }
     el.style.display = "inline-flex";
+    if (state.is3d && !state.terrainView && place.footprintId && place.id === state.selectedId) {
+      point.y -= 28;
+    }
     if (court[place.id]) {
       const peer = place.id === "b58" ? court.b57 : court.b58;
       const other = project(peer.lon, peer.lat, 0);
@@ -1517,6 +1520,15 @@ function flyTo(place) {
       zoom: place.id === "paljeongdo" ? 18.85 : 20.4,
       pitch: state.is3d ? 48 : 0,
       bearing: -20,
+    });
+    return;
+  }
+  if (place.id !== "b52" && place.category === "building" && place.footprintId && state.is3d && !state.terrainView) {
+    const narrow = map.getCanvas().clientWidth < 600;
+    map.jumpTo({
+      center: [place.lon, place.lat],
+      zoom: narrow ? 17.75 : 18.45,
+      pitch: 58,
     });
     return;
   }

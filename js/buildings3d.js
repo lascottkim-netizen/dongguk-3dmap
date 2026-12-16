@@ -1,3 +1,4 @@
+import { facades, paintBay } from "./facades.js";
 import { court } from "./paljeongdo.js";
 // Procedural campus buildings. Wall patterns are drawn in code from published
 // descriptions of materials and massing. No photographs are shipped.
@@ -78,7 +79,7 @@ const LOOKS = {
   w272258960: { material: "concrete", roof: "flat", roofTone: "warm", floors: 4, eave: 15.2 },
   w270032386: { material: "sandstone", roof: "flat", roofTone: "sand", floors: 6, eave: 24.5 },
   w270032530: { material: "concrete", roof: "flat", roofTone: "warm", floors: 3, eave: 12 },
-  w268230579: { material: "concrete", roof: "flat", roofTone: "cool", floors: 4, eave: 16 },
+  w268230579: { material: "concrete", roof: "garden", roofTone: "cool", floors: 4, eave: 16 },
   w270032663: {
     material: "concrete",
     roof: "flat",
@@ -107,7 +108,8 @@ const LOOKS = {
   },
   w270032326: {
     material: "tudor",
-    roof: "gable",
+    roof: "flat",
+    roofTone: "sand",
     floors: 3,
     eave: 11.2,
     rise: 2.4,
@@ -120,7 +122,7 @@ const LOOKS = {
     eave: 15.2,
     note: "중앙도서관은 2001년 정림건축 설계로, 돌·알루미늄·유리와 루버, 옥상정원이 설명되어 있습니다. 학교는 지상 4층, 설계 기록은 남산 고도 제한으로 지상 3층을 말합니다. 옥상정원은 단색 녹지로 두었습니다.",
   },
-  w270031929: { material: "plaster", roof: "flat", roofTone: "clay", floors: 3, eave: 10.6 },
+  w270031929: { material: "plaster", roof: "flat", roofTone: "sand", floors: 3, eave: 10.6 },
   w766905407: {
     material: "glass",
     roof: "flat",
@@ -147,7 +149,12 @@ export function decorateBuildings(features) {
     if (feature.properties.role === "context") continue;
     const look = lookFor(feature);
     feature.properties.visualHeight = visualHeight(look);
-    feature.properties.appearanceNote = look.note || DEFAULT_NOTE;
+    const id = feature.properties.id;
+    const style = facades[id];
+    const schematic = !feature.properties.placeIds || ["sculpture","w268782780","w270032385"].includes(id);
+    feature.properties.appearanceNote = style
+      ? style.description + ". " + (schematic ? "외관은 안내도와 건물 용도를 참고한 추정 모형입니다." : "학교 캠퍼스맵 사진을 참고해 창 배열과 색상, 입체 장식을 단순화했습니다.")
+      : look.note || DEFAULT_NOTE;
     feature.properties.floorsShown = look.floors;
   }
 }
@@ -256,6 +263,16 @@ class CampusLayer {
       cornice: texture(gl, paintCornice),
       base: texture(gl, paintBase),
     };
+    for (const feature of this.features) {
+      const id = feature.properties.id;
+      const profile = facades[id];
+      if (!profile) continue;
+      this.textures[id] = texture(gl, g => paintBay(g, profile));
+      this.textures["trim-"+profile.trim] ??= solidTexture(gl,profile.trim);
+
+    }
+    this.textures.ridge = solidTexture(gl,"#8999a5");
+    this.textures.hedge = solidTexture(gl,"#458260");
     this.uMatrix = gl.getUniformLocation(this.program, "uMatrix");
     this.uSelect = gl.getUniformLocation(this.program, "uSelect");
     this.uTex = gl.getUniformLocation(this.program, "uTex");
@@ -285,7 +302,10 @@ class CampusLayer {
     const ring = feature.geometry.coordinates[0];
     const origin = centroid(ring);
     const samples = terrainSamplePoints(ring).map(p => groundMeters(this.map, p, this.terrainOn)).filter(Number.isFinite);
-    const elevation = samples.length ? Math.max(...samples) + (this.terrainOn ? 0.15 : 0) : null;
+    // Limit the influence of a single uphill sample without burying the first storey.
+    samples.sort((a,b)=>a-b);
+    const high = samples[samples.length-1];
+    const elevation = samples.length ? Math.max(high-2.2, samples[Math.floor(samples.length*.8)]) + (this.terrainOn ? .15 : 0) : null;
     const foundationDepth = samples.length ? Math.max(2, elevation - Math.min(...samples) + 1) : 2;
     if (elevation == null) return null;
     const absolute = this.terrainOn ? elevation + (this.map.transform.elevation || 0) : 0;
@@ -296,7 +316,7 @@ class CampusLayer {
     const parts = new Map();
     const add = (name, mesh) => {
       if (!mesh.idx.length) return;
-      parts.set(name, (parts.get(name) || emptyMesh()).merge(mesh));
+      if (parts.has(name)) parts.get(name).merge(mesh); else parts.set(name, mesh);
     };
     if (look.roof === "temple") {
       const plinth = new Mesh();
@@ -315,7 +335,9 @@ class CampusLayer {
       const wood = new Mesh();
       extrude(wood, hall, 1.15, 1.15 + look.eave, "temple", look.eave);
       add("temple", wood);
-      add("templetile", hipRoof(hall, 1.15 + look.eave, 1.15 + look.eave + look.rise));
+      const ridges = new Mesh();
+      add("templetile", hipRoof(hall, 1.15 + look.eave, 1.15 + look.eave + look.rise, ridges));
+      add("ridge", ridges);
       add("plinth", roofCap(cleaned, 1.15));
       const columns = new Mesh();
       for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
@@ -323,19 +345,25 @@ class CampusLayer {
         extrude(columns, rectangle(box, 0.48, 0.48, p), 1.15, 1.15 + look.eave, "base", look.eave, true);
       }
       add("templepost", columns);
+      const beams = new Mesh();
+      const eaves = rectangle(box,look.hall[0]+1.9,look.hall[1]+1.9);
+      extrude(beams,eaves,look.eave+.58,look.eave+1.15,"temple",.57,true);
+      add("temple",beams);
     } else {
       const floorH = look.eave / Math.max(look.floors, 1);
       const walls = new Mesh();
-      extrude(walls, cleaned, 0, look.eave, look.material, floorH);
-      add(look.material, walls);
+      const id = feature.properties.id;
+      const material = facades[id] ? id : look.material;
+      extrude(walls, cleaned, 0, look.eave, material, floorH);
+      add(material, walls);
       const footing = new Mesh();
-      extrude(footing, outset(cleaned, 0.28), -foundationDepth, 1.2, "base", 1.2);
+      extrude(footing, outset(cleaned, 0.28), -foundationDepth, .75, "base", 3.6);
       add("base", footing);
       const roofName = roofTextureName(look, feature.properties.id);
       const parapet = new Mesh();
       const gabled = look.roof === "gable" || look.roof === "gables";
-      const lip = gabled ? 0.5 : 1.7;
-      const rim = gabled ? 0.95 : 1.2;
+      const lip = gabled ? 0.38 : 0.78;
+      const rim = gabled ? 0.55 : 0.42;
       extrude(parapet, outset(cleaned, rim), look.eave - 0.12, look.eave + lip, "cornice", lip + 0.12, true);
       add("cornice", parapet);
       const roofZ = gabled ? look.eave + 0.16 : look.eave + lip - 0.32;
@@ -354,11 +382,13 @@ class CampusLayer {
           }
         }
       }
-      add(roofName, roofCap(cleaned, roofZ));
+      const edge = outset(cleaned, rim);
+      add(roofName, roofCap(edge, roofZ));
+      if (facades[id]) addRelief(add, cleaned, look, id, roofZ);
       if (look.roof === "gable" || look.roof === "gables") add(roofName, gableEnds(cleaned, look));
       if (look.tower) {
         const piece = tower(cleaned, look);
-        add(look.material, piece.walls);
+        add(material, piece.walls);
         add(roofName, piece.roof);
       }
       if (look.penthouse) {
@@ -593,10 +623,6 @@ class Mesh {
   }
 }
 
-function emptyMesh() {
-  return new Mesh();
-}
-
 function upload(gl, mesh) {
   const pos = buffer(gl, mesh.pos);
   const nrm = buffer(gl, mesh.nrm);
@@ -616,7 +642,7 @@ function buffer(gl, values) {
 
 function extrude(mesh, ring, z0, z1, material, floorH, fitHeight) {
   const c = centroidOf(ring);
-  const bay = material === "door" ? 1.8 : material === "canopy" ? 2.6 : material === "glass" || material === "louver" ? 2.4 : material === "balcony" ? 3.2 : 4.2;
+  const bay = facades[material]?.bay ?? (material === "door" ? 1.8 : material === "canopy" ? 2.6 : material === "glass" || material === "louver" ? 2.4 : material === "balcony" ? 3.2 : 4.2);
   let cursor = 0;
   for (let i = 0; i < ring.length; i += 1) {
     const a = ring[i];
@@ -628,7 +654,13 @@ function extrude(mesh, ring, z0, z1, material, floorH, fitHeight) {
     const span = len > 36 ? Math.max(bay, 8.4) : bay;
     const v0 = fitHeight ? 0 : z0 / floorH;
     const v1 = fitHeight ? 1 : z1 / floorH;
-    wall(mesh, a, b, z0, z1, normal, cursor / span, (cursor + len) / span, v0, v1);
+    // Complete window bays at corners. Short returns are solid masonry.
+    if (facades[material]) {
+      const bays = Math.round(len / bay);
+      wall(mesh, a, b, z0, z1, normal, .001, bays || .001, v0, v1);
+    } else {
+      wall(mesh, a, b, z0, z1, normal, cursor / span, (cursor + len) / span, v0, v1);
+    }
     cursor += len;
   }
 }
@@ -709,6 +741,79 @@ function entrance(ring, look) {
   return { door, canopy };
 }
 
+// All trim on a building shares one mesh. Use the actual perimeter, including
+// short facets on the curved Sangnokwon and Information Culture Hall fronts.
+function addRelief(add, ring, look, id, roofZ) {
+  const p = facades[id], trim = new Mesh(), glass = new Mesh();
+  const floor = look.eave / look.floors;
+  const solid = (outline, bottom, top) => {
+    extrude(trim, outline, bottom, top, "base", 1, true);
+    trim.merge(roofCap(outline, top));
+  };
+  const perimeter = ensureCcw(ring);
+  const edges = perimeter.map((a,i) => {
+    const b = perimeter[(i+1)%perimeter.length];
+    const len = Math.hypot(b.x-a.x,b.y-a.y);
+    const ux=(b.x-a.x)/len, uy=(b.y-a.y)/len;
+    const box = {ux,uy,vx:uy,vy:-ux};
+    const strip = (t,width,depth) => rectangle(box,width,depth,{
+      x:a.x+ux*t+uy*(depth/2-.04), y:a.y+uy*t-ux*(depth/2-.04),
+    });
+    return {a, b, len, strip};
+  }).filter(e=>e.len>.5);
+  const horizontal = ["belt","terrace","grid","louver"].includes(p.relief);
+  const vertical = ["fin","grid","louver"].includes(p.relief);
+  for (const {len,strip} of edges) {
+    if(horizontal) {
+      const terrace = p.relief==="terrace";
+      for(let i=1;i<look.floors;i++) {
+        const z=i*floor;
+        solid(strip(len/2,len+.18,terrace?1.24:.46),z-.12,z+(terrace ? .85 : .16));
+        if(p.relief==="louver") solid(strip(len/2,len,.36),z+.55,z+.67);
+      }
+    }
+    if(vertical && len>2) {
+      const bays=Math.max(1,Math.round(len/p.bay));
+      for(let i=0;i<=bays;i++) {
+        solid(strip(i*len/bays,.26,p.relief==="fin" ? .5 : .32),.8,look.eave+.15);
+      }
+    }
+    if(p.relief==="stone" && len>5) {
+      for(const t of [.25,len-.25]) solid(strip(t,.52,.25),.85,look.eave);
+    }
+    // White coping, with a visible top face even when looking straight down.
+    if(look.roof!=="gables" && look.roof!=="gable")
+      solid(strip(len/2,len+.12,.48),roofZ+.02,roofZ+.37);
+  }
+  if(id==="w268230580") {
+    const front=edges.filter(e=>e.len>12).sort((a,b)=>a.a.y+a.b.y-b.a.y-b.b.y)[0];
+    if(front) {
+      const outline=front.strip(front.len/2,7,1.05);
+      extrude(glass,outline,.9,roofZ+.7,"glass",floor);
+      solid(outline,roofZ+.7,roofZ+1);
+      add("w268782779",glass);
+    }
+  }
+  if(look.roof==="garden") {
+    const box=obb(ring);
+    if(box) {
+      const plants=new Mesh();
+      for(let u=box.minU+4;u<box.maxU-3;u+=10) {
+        for(let v=box.minV+4;v<box.maxV-3;v+=9) {
+          const center=pointOn(box,u-(box.minU+box.maxU)/2,v-(box.minV+box.maxV)/2);
+          const bed=rectangle(box,6,3,center);
+          if(!bed.every(pt=>inside(pt,ring))) continue;
+          solid(bed,roofZ,roofZ+.38);
+          for(const offset of [-1.8,0,1.8])
+            sculptEllipsoid(plants,center.x+box.ux*offset,center.y+box.uy*offset,roofZ+.62,1.12,1.12,.78,7,4);
+        }
+      }
+      add("hedge",plants);
+    }
+  }
+  add("trim-"+p.trim,trim);
+}
+
 function roofCap(ring, z) {
   const mesh = new Mesh();
   const ccw = ensureCcw(ring);
@@ -725,13 +830,13 @@ function gableEnds(ring, look) {
   const uLen = box.maxU - box.minU;
   const vLen = box.maxV - box.minV;
   if (look.roof !== "gables") {
-    addGable(mesh, pointOn(box, 0, 0), box, uLen * 0.98, vLen * 0.96, look.eave, look.eave + look.rise, true);
+    addGable(mesh, pointOn(box, 0, 0), box, Math.max(uLen,vLen), Math.min(uLen,vLen), look.eave, look.eave + look.rise, uLen >= vLen);
     return mesh;
   }
   const alongU = uLen >= vLen;
   const long = alongU ? uLen : vLen;
   const short = alongU ? vLen : uLen;
-  const glen = Math.min(Math.max(long * 0.3, 14), 26);
+  const glen = Math.min(long * .16, 14);
   const gwidth = short * 0.9;
   for (const side of [-1, 1]) {
     let placed = null;
@@ -744,7 +849,7 @@ function gableEnds(ring, look) {
       }
     }
     if (!placed) continue;
-    const rise = Math.max(look.rise, short * 0.2);
+    const rise = look.rise;
     addGable(mesh, placed, box, glen, gwidth, look.eave, look.eave + rise, alongU);
   }
   return mesh;
@@ -784,11 +889,17 @@ function tower(ring, look) {
   if (!box) return { walls, roof };
   const length = box.maxU - box.minU;
   const width = box.maxV - box.minV;
-  const tw = Math.min(Math.max(length * 0.18, 8), 16);
-  const td = Math.min(Math.max(width * 0.42, 8), 16);
-  const center = centroidOf(ring);
+  // The centre of the bounding box falls in the courtyard. Locate the
+  // projection on the centreline of the actual stone wing instead.
+  const along = length >= width;
+  const u = along ? box.ux : box.vx, v = along ? box.uy : box.vy;
+  const middle = pointOn(box,0,0);
+  const central = ring.filter(p => Math.abs((p.x-middle.x)*u+(p.y-middle.y)*v)<Math.max(length,width)*.09);
+  const center = central.length ? centroidOf(central) : centroidOf(ring);
+  const tw = along ? 8 : 15;
+  const td = along ? 15 : 8;
   let footprint = null;
-  for (const scale of [1, 0.8, 0.62]) {
+  for (const scale of [1, 0.88, 0.74, 0.6]) {
     const trial = rectangle(box, tw * scale, td * scale, center);
     if (trial.every((p) => inside(p, ring))) {
       footprint = trial;
@@ -798,11 +909,13 @@ function tower(ring, look) {
   if (!footprint) return { walls, roof };
   const floorH = look.eave / Math.max(look.floors, 1);
   const top = look.eave + look.tower;
-  extrude(walls, footprint, look.eave - 0.2, top, look.material, floorH);
-  const spanU = Math.hypot(footprint[1].x - footprint[0].x, footprint[1].y - footprint[0].y);
-  const spanV = Math.hypot(footprint[3].x - footprint[0].x, footprint[3].y - footprint[0].y);
-  const alongU = spanU >= spanV;
-  addGable(roof, center, box, alongU ? spanU : spanV, alongU ? spanV : spanU, top, top + 2.4, alongU);
+  extrude(walls, footprint, look.eave - 0.2, top, "w268231222", floorH, true);
+  roof.merge(roofCap(footprint, top));
+  for (const p of footprint) {
+    const pier = rectangle(box, 1.05, 1.05, p);
+    extrude(walls, pier, look.eave, top+.65, "w268231222", floorH, true);
+    roof.merge(roofCap(pier, top+.65));
+  }
   return { walls, roof };
 }
 
@@ -822,8 +935,7 @@ function penthouse(ring, z) {
   return { walls, roof };
 }
 
-function sculptEllipsoid(mesh,x,y,z,rx,ry,rz){
-  const n=16,m=10;
+function sculptEllipsoid(mesh,x,y,z,rx,ry,rz,n=16,m=10){
   const p=(i,j)=>{const a=2*Math.PI*i/n,b=-Math.PI/2+Math.PI*j/m;return {x:x+rx*Math.cos(b)*Math.cos(a),y:y+ry*Math.cos(b)*Math.sin(a),z:z+rz*Math.sin(b)};};
   for(let j=0;j<m;j++)for(let i=0;i<n;i++)face(mesh,[p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)]);
 }
@@ -841,12 +953,15 @@ function sculptTube(mesh,points,r){
   }
 }
 
-function hipRoof(ring, z0, z1) {
+function hipRoof(ring, z0, z1, ridges) {
   const mesh = new Mesh();
   const ccw = ensureCcw(ring);
   const box = obb(ccw);
   const overhang = 1.15;
-  const grown = rectangle(box, box.maxU - box.minU + overhang * 2, box.maxV - box.minV + overhang * 2);
+  if (box.maxV-box.minV > box.maxU-box.minU) {
+    [box.ux,box.uy,box.vx,box.vy] = [box.vx,box.vy,box.ux,box.uy];
+    [box.minU,box.maxU,box.minV,box.maxV] = [box.minV,box.maxV,box.minU,box.maxU];
+  }
   const hx = (box.maxU - box.minU) / 2;
   const ridge = hx * 0.42;
   const center = pointOn(box, 0, 0);
@@ -872,7 +987,14 @@ function hipRoof(ring, z0, z1) {
   const skirt = z0 - 0.45;
   face(mesh, [p(-length - 0.7, -width - 0.7, skirt), p(length + 0.7, -width - 0.7, skirt), B, A]);
   face(mesh, [p(length + 0.7, width + 0.7, skirt), p(-length - 0.7, width + 0.7, skirt), D, C]);
-  void grown;
+  // Accentuate the silhouette of the ridge and the four sweeping hips.
+  const xyz = q => [q.x,q.y,q.z+.1];
+  sculptTube(ridges, [p(-ridge-.6,0,z1+.28),R0,R1,p(ridge+.6,0,z1+.28)].map(xyz),.22);
+  for (const [corner,peak] of [[A,R0],[B,R1],[C,R1],[D,R0]]) {
+    const path = [0,.25,.5,.75,1].map(t => xyz(lerp(corner,peak,t)));
+    path[0][2] += .35;
+    sculptTube(ridges,path,.16);
+  }
   return mesh;
 }
 
@@ -895,7 +1017,8 @@ function face(mesh, pts) {
     ny *= -1;
     nz *= -1;
   }
-  const ids = pts.map((p) => push(mesh, p.x, p.y, p.z, [nx, ny, nz], p.x / 3.2, p.z / 1.4));
+  const ids = pts.map((p) => push(mesh, p.x, p.y, p.z, [nx, ny, nz],
+    (Math.abs(nx)>0.8 ? p.y : p.x)/3.2, nz>.25 ? p.y/3.2 : p.z/1.4));
   if (ids.length === 3) mesh.idx.push(ids[0], ids[1], ids[2]);
   else mesh.idx.push(ids[0], ids[1], ids[2], ids[0], ids[2], ids[3]);
 }
@@ -951,7 +1074,10 @@ function obb(pts) {
       maxV = Math.max(maxV, v);
     }
     const area = (maxU - minU) * (maxV - minV);
-    if (area < bestArea) best = { ux, uy, vx, vy, minU, maxU, minV, maxV };
+    if (area < bestArea) {
+      bestArea = area;
+      best = { ux, uy, vx, vy, minU, maxU, minV, maxV };
+    }
   }
   return best;
 }
@@ -1100,7 +1226,7 @@ void main() {
   vec3 n = normalize(aNrm);
   float lambert = dot(n, normalize(vec3(-0.28, -0.36, 0.89)));
   float wrap = lambert * 0.5 + 0.5;
-  vLight = 0.72 + 0.36 * wrap;
+  vLight = 0.69 + 0.39 * smoothstep(0.16, 0.98, wrap) - 0.13 * abs(n.x) * max(n.z, 0.0);
 }
 `;
 
@@ -1112,7 +1238,7 @@ varying vec2 vUv;
 varying float vLight;
 void main() {
   vec3 color = texture2D(uTex, vUv).rgb * vLight;
-  if (uSelect > 0.5) color = mix(color, vec3(1.0, 0.84, 0.52), 0.42);
+  if (uSelect > 0.5) color = mix(color, vec3(1.0, 0.84, 0.52), 0.24);
   gl_FragColor = vec4(color, 1.0);
 }
 `;
@@ -1136,10 +1262,14 @@ function program(gl, vs, fs) {
   return prog;
 }
 
-function texture(gl, paint) {
+function solidTexture(gl, color) {
+  return texture(gl, (g,w,h) => { g.fillStyle=color; g.fillRect(0,0,w,h); }, 2);
+}
+
+function texture(gl, paint, size = 256) {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = size;
+  canvas.height = size;
   paint(canvas.getContext("2d"), canvas.width, canvas.height);
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -1244,6 +1374,9 @@ function paintTemple(g, w, h) {
     g.lineTo(x, h * 0.74);
     g.stroke();
   }
+  for(const [i,color] of ["#173e40","#46947e","#f5c16f","#b43926","#2e796e"].entries()){
+    g.fillStyle=color; g.fillRect(0,i*8,w,8);
+  }
   g.fillStyle = "#6e342c";
   g.fillRect(0, h * 0.9, w, h * 0.1);
 }
@@ -1273,10 +1406,17 @@ function paintCornice(g, w, h) {
 }
 
 function paintBase(g, w, h) {
-  g.fillStyle = "#ddd4c6";
-  g.fillRect(0, 0, w, h);
-  g.fillStyle = "#b7a894";
-  g.fillRect(0, h * 0.7, w, h * 0.3);
+  g.fillStyle = "#bcb3a5";
+  g.fillRect(0,0,w,h);
+  for(let y=0;y<h;y+=64) {
+    for(let x=(y/64%2)*64-128;x<w;x+=128) {
+      g.fillStyle = y%128 ? "#b5aea3" : "#c1b8ac";
+      g.fillRect(x,y,127,63);
+      g.fillStyle = "#72665644";
+      g.fillRect(x,y,128,2);
+      g.fillRect(x,y,2,64);
+    }
+  }
 }
 
 function paintCanopy(g, w, h) {
@@ -1307,18 +1447,24 @@ function facade(g, w, h, wall, band, glass) {
 }
 
 function paintTile(g, w, h) {
-  g.fillStyle = "#5e6762";
-  g.fillRect(0, 0, w, h);
+  paintMembrane(g,w,h,"#5a6770");
 }
 
 function paintTempleRoof(g, w, h) {
-  g.fillStyle = "#8d5348";
+  g.fillStyle = "#354656";
   g.fillRect(0, 0, w, h);
+  for(let x=0;x<w;x+=16) {
+    g.fillStyle="#182b39"; g.fillRect(x,0,5,h);
+    g.fillStyle="#81929d"; g.fillRect(x+5,0,3,h);
+  }
 }
 
 function paintMembrane(g, w, h, base) {
   g.fillStyle = base;
   g.fillRect(0, 0, w, h);
+  g.fillStyle = "#403d3930";
+  for(let i=0;i<w;i+=64) g.fillRect(i,0,2,h);
+  g.fillRect(0,0,w,2);
 }
 
 function paintFlatRoof(g, w, h) {
@@ -1347,8 +1493,9 @@ function paintGarden(g, w, h) {
 }
 
 function paintMetalRoof(g, w, h) {
-  g.fillStyle = "#d4dee4";
-  g.fillRect(0, 0, w, h);
+  paintMembrane(g,w,h,"#9fb7bf");
+  g.fillStyle="#e6f5f5";
+  for(let i=0;i<w;i+=32) g.fillRect(i,0,4,h);
 }
 
 function paintPlinth(g, w, h) {

@@ -253,7 +253,40 @@ a { color: inherit; }
 }
 #tools button[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-#needle { display: inline-block; font-size: 13px; }
+.compass {
+  display: inline-flex;
+  position: relative;
+  width: 27px;
+  height: 27px;
+  align-items: flex-start;
+  justify-content: center;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  transform-origin: center;
+}
+.compass-n { position: absolute; top: -2px; font-size: 9px; line-height: 11px; }
+.compass-arrow {
+  position: absolute;
+  top: 8px;
+  left: 9px;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 9px solid var(--lotus-deep);
+}
+.compass-arrow::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 9px;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 7px solid currentColor;
+}
+#tools #terrain-view[aria-pressed="true"] { background: #355b4d; color: #fff; }
+body.terrain-view #labels, body.terrain-view .maplibregl-marker { display: none; }
+body.terrain-view .legend { display: none; }
 .pop {
   position: absolute;
   right: 72px;
@@ -292,6 +325,20 @@ a { color: inherit; }
   font-size: 12px;
   color: var(--ink-soft);
 }
+.terrain-note {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  left: 12px;
+  bottom: 12px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 250, 242, 0.92);
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+body.terrain-view .terrain-note { display: block; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
 .swatch.campus { background: linear-gradient(180deg, #d9cbb8 40%, #8eb4c6 40% 70%, #6d655c 70%); }
 .swatch.city { background: #c9c0b3; }
@@ -419,6 +466,7 @@ dialog .fine { color: var(--ink-soft); margin-top: 8px; }
   #tools { width: 48px; top: 8px; right: 8px; }
   #tools button { min-height: 32px; font-size: 12px; }
   .legend { display: none; }
+  .terrain-note { bottom: 54px; font-size: 11px; }
   #detail { left: 8px; right: 60px; width: auto; bottom: 58px; }
   #panel.open ~ #stage #detail { display: none; }
   .hint { top: auto; bottom: 58px; width: calc(100% - 80px); text-align: center; }

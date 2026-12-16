@@ -64,7 +64,11 @@
         <div id="map" role="application" aria-label="동국대학교 서울캠퍼스 3차원 지도"></div>
         <div id="labels" class="labels"></div>
         <div id="tools" aria-label="지도 조작">
+          <button id="north" type="button" aria-label="나침반: 북쪽을 위로" title="북쪽을 위로">
+            <span id="needle" class="compass" aria-hidden="true"><span class="compass-n">N</span><span class="compass-arrow"></span></span>
+          </button>
           <button id="mode" type="button" aria-pressed="true">3D</button>
+          <button id="terrain-view" type="button" aria-pressed="false" title="지형 음영 보기">지형</button>
           <button id="tilt-btn" type="button" aria-expanded="false">기울기</button>
           <div id="tilt-pop" class="pop" hidden>
             <label for="tilt">기울기 <span id="tilt-val">52°</span></label>
@@ -75,9 +79,6 @@
             <button id="rot-l" type="button" aria-label="왼쪽으로 회전">↺</button>
             <button id="rot-r" type="button" aria-label="오른쪽으로 회전">↻</button>
           </div>
-          <button id="north" type="button" aria-label="북쪽을 위로">
-            <span id="needle" aria-hidden="true">N</span>
-          </button>
           <button id="reset" type="button">전체</button>
           <div class="pair">
             <button id="zoom-in" type="button" aria-label="확대">+</button>
@@ -93,6 +94,7 @@
           <span><i class="swatch path"></i>보도</span>
           <span><i class="swatch tree"></i>수목</span>
         </div>
+        <p class="terrain-note">지형 음영 · 높이 과장 없음</p>
         <article id="detail" hidden>
           <header>
             <p id="d-group" class="eyebrow"></p>
@@ -138,7 +140,9 @@
         <h3>장소 찾기</h3>
         <p>건물 이름, 번호, 괄호 안의 다른 이름으로 검색합니다. 지도의 건물이나 이름표를 눌러도 같은 설명이 열립니다.</p>
         <h3>이동과 회전</h3>
-        <p>드래그로 이동하고, 휠이나 두 손가락으로 확대합니다. 오른쪽 버튼으로 끌거나 Q·E 키, 회전 버튼으로 돌릴 수 있습니다. 회전 도구를 켜면 왼쪽 드래그가 회전이 됩니다. 기울기 슬라이더와 2D/3D 버튼으로 내려다보는 각도를 바꿉니다. N은 북쪽을 위로 두고, 전체는 캠퍼스 전체가 보이게 되돌립니다.</p>
+        <p>드래그로 이동하고, 휠이나 두 손가락으로 확대합니다. 오른쪽 버튼으로 끌거나 Q·E 키, 회전 버튼으로 돌릴 수 있습니다. 회전 도구를 켜면 왼쪽 드래그가 회전이 됩니다. 기울기 슬라이더와 2D/3D 버튼으로 내려다보는 각도를 바꿉니다. 오른쪽 메뉴의 나침반을 누르면 북쪽이 위로 오고, 전체는 캠퍼스 전체가 보이게 되돌립니다.</p>
+        <h3>지형 보기</h3>
+        <p>오른쪽 메뉴의 지형을 누르면 건물과 장식 지면을 숨기고 실제 고도 타일의 음영을 강조합니다. 다시 누르면 일반 지도로 돌아옵니다. 이 모드는 높이를 과장하거나 고도 자료의 정확도를 높이지 않습니다.</p>
         <h3>도보 경로</h3>
         <p>출발과 도착을 고르면 보도를 우선해 길을 잇습니다. 초록 선은 보도 대신 지도에 있는 도로를 따라간 구간입니다. 주황 점선은 장소와 보도를 잇거나, 보도 자료가 끊긴 곳을 직선으로 메운 추정 구간입니다. 실제 출입문과 다를 수 있습니다.</p>
         <h3>표시</h3>

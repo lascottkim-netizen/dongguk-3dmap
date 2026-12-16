@@ -50,6 +50,7 @@ const state = {
   fromId: null,
   toId: null,
   is3d: true,
+  terrainView: false,
   orbit: false,
   suppressClick: false,
   orbitDragged: false,
@@ -384,6 +385,7 @@ function addData(base) {
             id: "ground-shade",
             type: "raster",
             source: "ground-shade",
+            layout: { visibility: state.terrainView ? "none" : "visible" },
             paint: { "raster-opacity": 1, "raster-fade-duration": 0, "raster-resampling": "linear" },
           },
           "grounds",
@@ -770,6 +772,7 @@ function bindUi() {
   $("sheet-handle").addEventListener("click", toggleSheet);
   $("directory-toggle").addEventListener("click", toggleSheet);
   $("mode").addEventListener("click", () => setDimensional(!state.is3d));
+  $("terrain-view").addEventListener("click", () => setTerrainView(!state.terrainView));
   $("tilt-btn").addEventListener("click", () => {
     const open = $("tilt-pop").hidden;
     $("tilt-pop").hidden = !open;
@@ -1332,10 +1335,31 @@ function syncDimensionalLayers() {
   const three=state.is3d;
   if(state.lastDimension===three)return;
   state.lastDimension=three;
-  for(const id of ["campus-flat","context-flat","trees-flat"])if(map.getLayer(id))map.setLayoutProperty(id,"visibility",three?"none":"visible");
-  for(const id of ["canopy","trunks","context-buildings"])if(map.getLayer(id))map.setLayoutProperty(id,"visibility",three?"visible":"none");
-  for(const layer of [state.campusLayer,state.cityLayer])if(layer)layer.hidden=!three;
+  for(const id of ["campus-flat","context-flat","trees-flat"])if(map.getLayer(id))map.setLayoutProperty(id,"visibility",three||state.terrainView?"none":"visible");
+  for(const id of ["canopy","trunks","context-buildings"])if(map.getLayer(id))map.setLayoutProperty(id,"visibility",three&&!state.terrainView?"visible":"none");
+  for(const layer of [state.campusLayer,state.cityLayer])if(layer)layer.hidden=!three||state.terrainView;
   map.triggerRepaint();
+}
+const TERRAIN_HIDDEN = ["ground-shade", "land", "campus-ground", "woods", "forum", "plantings", "grounds", "markings", "shadows", "lawn-edge", "campus-flat", "context-flat", "context-buildings", "trunks", "canopy", "trees-flat"];
+const TERRAIN_CONTEXT_LINES = ["slope-casing", "slope-paths", "road-casing", "roads", "paths-casing", "paths", "service-casing", "service-paths"];
+
+function setTerrainView(on) {
+  state.terrainView = on;
+  document.body.classList.toggle("terrain-view", on);
+  $("terrain-view").setAttribute("aria-pressed", String(on));
+  for (const id of TERRAIN_HIDDEN) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "none" : "visible");
+  }
+  for (const id of TERRAIN_CONTEXT_LINES) {
+    if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", on ? 0.38 : 1);
+  }
+  if (map.getLayer("hillshade")) {
+    map.setPaintProperty("hillshade", "hillshade-exaggeration", on ? 0.88 : 0.34);
+    map.setPaintProperty("hillshade", "hillshade-shadow-color", on ? "#544b3d" : "#9d9078");
+    map.setPaintProperty("hillshade", "hillshade-highlight-color", on ? "#ffffff" : "#fffaf2");
+  }
+  state.lastDimension = null;
+  syncDimensionalLayers();
 }
 function setDimensional(three) {
   // Keep terrain and GPU meshes loaded across tilt changes.

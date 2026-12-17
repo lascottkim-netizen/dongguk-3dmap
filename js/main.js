@@ -1,5 +1,5 @@
 import { court, courtIcon } from "./paljeongdo.js";
-import { decorateBuildings, createCampusLayer } from "./buildings3d.js?v=facades1";
+import { decorateBuildings, createCampusLayer } from "./buildings3d.js?v=facades2";
 import { buildGrounds, buildGroundShade, fitSurveyedCanopies, schematicPlanting, slopeDressing, tagCampusGrounds, withoutElongatedTracks } from "./landscape.js";
 import { indexGraph, planRoute } from "./route.js";
 
@@ -96,14 +96,16 @@ boot().catch((error) => {
 });
 
 async function boot() {
-  const [officialPlaces, parkingPlaces, buildings, graph, meta, levelAreas] = await Promise.all([
+  const [officialPlaces, parkingPlaces, buildings, graph, meta, levelAreas, doors] = await Promise.all([
     load("data/places.json"),
     load("data/parking-places.json"),
     load("data/buildings.geojson"),
     load("data/walk-graph.json"),
     load("data/meta.json"),
     load("data/level-areas.json"),
+    load("data/entrance-doors.geojson").catch(() => emptyCollection()),
   ]);
+  state.doors = doors.features;
   state.forumRing = levelAreas["팔정도"];
   // Schematic along the southern edge of the yard in the admissions guide, p.44.
   const studio = {
@@ -463,7 +465,6 @@ function addData(base) {
       .catch((error) => console.error(error));
   });
   map.addSource("campus-entrances", { type: "geojson", data: `${base}data/campus-entrances.geojson` });
-  map.addSource("entrance-doors", { type: "geojson", data: `${base}data/entrance-doors.geojson` });
   map.addSource("route", { type: "geojson", data: emptyCollection() });
   map.addSource("transit-landmarks",{type:"geojson",data:{type:"FeatureCollection",features:[
     {type:"Feature",properties:{name:"동대입구역",line:"3"},geometry:{type:"Point",coordinates:[127.0054,37.5591]}},
@@ -737,7 +738,7 @@ function addData(base) {
       "fill-extrusion-opacity": 1,
     },
   });
-  state.campusLayer = createCampusLayer(state.campusFeatures);
+  state.campusLayer = createCampusLayer(state.campusFeatures, state.doors);
   map.addLayer(state.campusLayer);
   map.addLayer({id:"context-flat",type:"fill",source:"context-stable",filter:["==",["get","role"],"context"],paint:{"fill-color":"#d9dcdf","fill-outline-color":"#aab0b5"}});
   map.addLayer({id:"campus-flat",type:"fill",source:"buildings",filter:["!=" ,["get","role"],"context"],paint:{"fill-color":"#e5c9a4","fill-outline-color":"#886c50"}});
@@ -778,18 +779,6 @@ function addData(base) {
   map.addLayer({id:"trees-flat",type:"fill",source:"trees",filter:["==",["get","part"],"canopy"],paint:{"fill-color":"#5a9956","fill-outline-color":"#37734a","fill-opacity":0.9}});
   syncDimensionalLayers();
   map.addLayer({
-    id: "entrance-doors",
-    type: "fill-extrusion",
-    source: "entrance-doors",
-    minzoom: 16.8,
-    paint: {
-      "fill-extrusion-color": "#174f63",
-      "fill-extrusion-base": 0.1,
-      "fill-extrusion-height": 2.5,
-      "fill-extrusion-opacity": 0.95,
-    },
-  });
-  map.addLayer({
     id: "stair-signs",
     type: "symbol",
     source: "paths",
@@ -810,9 +799,9 @@ function addData(base) {
     source: "campus-entrances",
     minzoom: 16.8,
     paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 16.8, 4, 18, 6],
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 16.8, 4, 17.8, 5, 18.5, 3, 20, 2],
       "circle-color": ["match", ["get", "source"], "동국대학교 공식 캠퍼스맵", "#c96330", "#0e7490"],
-      "circle-stroke-width": 2,
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 17.8, 2, 19, 1],
       "circle-stroke-color": "#fffaf3",
     },
   });
@@ -1173,13 +1162,28 @@ function layoutLabels() {
   const width = map.getCanvas().clientWidth;
   const height = map.getCanvas().clientHeight;
   const frame = map.getCanvas().getBoundingClientRect();
-  const obstacles = ["tools", "legend"]
+  const obstacles = ["tools", "legend", "detail"]
     .map((id) => document.getElementById(id))
     .filter((el) => el && !el.hidden)
     .map((el) => el.getBoundingClientRect())
     .filter((box) => box.width > 0 && box.height > 0);
   const ranked = state.places.filter(shouldShowLabel).sort((a, b) => labelRank(a) - labelRank(b));
   const boxes = [];
+  // Keep unrelated shop and landmark labels off the selected facade.
+  const selected = state.byId.get(state.selectedId);
+  if (state.is3d && !state.terrainView && selected?.category === "building" && map.getZoom() >= 17.6) {
+    const building = state.campusFeatures.find(f => f.properties.id === selected.footprintId);
+    if (building) {
+      const points = building.geometry.coordinates[0].flatMap(([lon, lat]) =>
+        [project(lon, lat, 0), project(lon, lat, building.properties.visualHeight)]).filter(Boolean);
+      if (points.length) boxes.push({
+        l: frame.left + Math.min(...points.map(p => p.x)),
+        r: frame.left + Math.max(...points.map(p => p.x)),
+        t: frame.top + Math.min(...points.map(p => p.y)),
+        b: frame.top + Math.max(...points.map(p => p.y)),
+      });
+    }
+  }
   const shown = new Set();
   for (const place of ranked) {
     const el = labelEls.get(place.id);
@@ -1530,6 +1534,12 @@ function flyTo(place) {
       zoom: narrow ? 17.75 : 18.45,
       pitch: 58,
     });
+    // Leave room for the place card without adding persistent camera padding.
+    const detail = $("detail").getBoundingClientRect();
+    const frame = map.getCanvas().getBoundingClientRect();
+    const dx = narrow ? 0 : Math.min(detail.width*.38, frame.width*.16);
+    const dy = narrow ? -Math.min(detail.height*.36, frame.height*.18) : 0;
+    map.panBy([-dx,-dy], {duration:0});
     return;
   }
   const annex = place.id === "b52";
@@ -1570,7 +1580,10 @@ function syncDimensionalLayers() {
 function syncEntranceLayers() {
   const show = $("show-entrances").checked && !state.terrainView;
   if (map.getLayer("campus-entrance-points")) map.setLayoutProperty("campus-entrance-points", "visibility", show ? "visible" : "none");
-  if (map.getLayer("entrance-doors")) map.setLayoutProperty("entrance-doors", "visibility", show && state.is3d ? "visible" : "none");
+  if (state.campusLayer && state.campusLayer.showEntrances !== show) {
+    state.campusLayer.showEntrances = show;
+    map.triggerRepaint();
+  }
 }
 const TERRAIN_HIDDEN = ["ground-shade", "land", "campus-ground", "woods", "forum", "plantings", "grounds", "markings", "shadows", "lawn-edge", "campus-flat", "context-flat", "context-buildings", "trunks", "canopy", "trees-flat"];
 const TERRAIN_CONTEXT_LINES = ["slope-casing", "slope-paths", "road-casing", "roads", "paths-casing", "paths", "service-casing", "service-paths", "stair-treads"];

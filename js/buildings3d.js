@@ -159,8 +159,8 @@ export function decorateBuildings(features) {
   }
 }
 
-export function createCampusLayer(features) {
-  return new CampusLayer(features.filter((feature) => feature.properties.role !== "context"));
+export function createCampusLayer(features, doors = []) {
+  return new CampusLayer(features.filter((feature) => feature.properties.role !== "context"), doors);
 }
 
 function lookFor(feature) {
@@ -202,7 +202,14 @@ function visualHeight(look) {
 }
 
 class CampusLayer {
-  constructor(features) {
+  constructor(features, doors) {
+    this.doors = new Map();
+    this.showEntrances = true;
+    for (const panel of doors) {
+      const id = panel.properties.buildingId;
+      if (!this.doors.has(id)) this.doors.set(id, []);
+      this.doors.get(id).push(panel.geometry.coordinates[0]);
+    }
     this.id = "campus-detail";
     this.type = "custom";
     this.renderingMode = "3d";
@@ -396,13 +403,16 @@ class CampusLayer {
         add("concrete", piece.walls);
         add(roofName, piece.roof);
       }
-      if (look.eave >= 6) {
-        const entry = entrance(cleaned, look);
-        if (entry) {
-          add("door", entry.door);
-          add("canopy", entry.canopy);
-        }
-      }
+    }
+    // Sample the sill independently of the uphill floor datum. A door on the
+    // downhill side can be several metres below the main storey.
+    for (const panel of this.doors.get(feature.properties.id) || []) {
+      const a = panel[0], b = panel[1];
+      const sill = groundMeters(this.map, [(a[0]+b[0])/2, (a[1]+b[1])/2], this.terrainOn);
+      if (!Number.isFinite(sill)) continue;
+      const entry = entrance(toLocal(panel,origin), sill - elevation, look);
+      add("door", entry.door);
+      add("canopy", entry.canopy);
     }
     const buffers = [];
     for (const [name, mesh] of parts) {
@@ -542,6 +552,7 @@ class CampusLayer {
       gl.uniformMatrix4fv(this.uMatrix, false, multiply(matrix, modelMatrix));
       gl.uniform1f(this.uSelect, model.id === this.selected ? 1 : 0);
       for (const part of model.buffers) {
+        if (!this.showEntrances && (part.name === "door" || part.name === "canopy")) continue;
         const tex = this.textures[part.name] || this.textures.beige;
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -642,7 +653,7 @@ function buffer(gl, values) {
 
 function extrude(mesh, ring, z0, z1, material, floorH, fitHeight) {
   const c = centroidOf(ring);
-  const bay = facades[material]?.bay ?? (material === "door" ? 1.8 : material === "canopy" ? 2.6 : material === "glass" || material === "louver" ? 2.4 : material === "balcony" ? 3.2 : 4.2);
+  const bay = facades[material]?.bay ?? (material === "canopy" ? 2.6 : material === "glass" || material === "louver" ? 2.4 : material === "balcony" ? 3.2 : 4.2);
   let cursor = 0;
   for (let i = 0; i < ring.length; i += 1) {
     const a = ring[i];
@@ -673,72 +684,30 @@ function wall(mesh, a, b, z0, z1, normal, u0, u1, v0, v1) {
   mesh.idx.push(ia, ib, ic, ia, ic, id);
 }
 
-function entrance(ring, look) {
-  const center = centroidOf(ring);
-  let bestScore = -1;
-  let edge = null;
-  let best = 0;
-  for (let i = 0; i < ring.length; i += 1) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    const len = Math.hypot(b.x - a.x, b.y - a.y);
-    if (len < 8) continue;
-    const uy = (b.y - a.y) / len;
-    const ux = (b.x - a.x) / len;
-    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    let nx = -uy;
-    let ny = ux;
-    if ((mid.x - center.x) * nx + (mid.y - center.y) * ny < 0) {
-      nx = -nx;
-      ny = -ny;
-    }
-    const south = Math.max(0, -ny);
-    const score = len * (0.4 + south);
-    if (score > bestScore) {
-      bestScore = score;
-      best = len;
-      edge = [a, b];
-    }
-  }
-  if (!edge || best < 9) return null;
-  const [a, b] = edge;
-  const ux = (b.x - a.x) / best;
-  const uy = (b.y - a.y) / best;
-  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-  let nx = -uy;
-  let ny = ux;
-  if ((mid.x - center.x) * nx + (mid.y - center.y) * ny < 0) {
-    nx = -nx;
-    ny = -ny;
-  }
-  const gabled = look.roof === "gable" || look.roof === "gables";
-  const large = !gabled && best >= 16 && (look.eave || 0) >= 11;
-  const width = large ? 5.4 : 3.2;
-  const depth = large ? 0.7 : 0.38;
-  const doorTop = large ? 4.2 : 3.15;
-  const hx = ux * (width / 2);
-  const hy = uy * (width / 2);
-  const face = [
-    { x: mid.x - hx + nx * 0.04, y: mid.y - hy + ny * 0.04 },
-    { x: mid.x + hx + nx * 0.04, y: mid.y + hy + ny * 0.04 },
-    { x: mid.x + hx + nx * (0.04 + depth), y: mid.y + hy + ny * (0.04 + depth) },
-    { x: mid.x - hx + nx * (0.04 + depth), y: mid.y - hy + ny * (0.04 + depth) },
-  ];
-  const door = new Mesh();
-  extrude(door, face, 0.15, doorTop, "door", doorTop - 0.15);
-  const cw = large ? 3.6 : 1.85;
-  const cd = large ? 4.6 : 2.2;
-  const slab = [
-    { x: mid.x - ux * cw + nx * 0.02, y: mid.y - uy * cw + ny * 0.02 },
-    { x: mid.x + ux * cw + nx * 0.02, y: mid.y + uy * cw + ny * 0.02 },
-    { x: mid.x + ux * cw + nx * (0.02 + cd), y: mid.y + uy * cw + ny * (0.02 + cd) },
-    { x: mid.x - ux * cw + nx * (0.02 + cd), y: mid.y - uy * cw + ny * (0.02 + cd) },
-  ];
-  const canopy = new Mesh();
-  const canopyBase = doorTop - 0.08;
-  const canopyTop = canopyBase + (large ? 0.5 : 0.32);
-  extrude(canopy, slab, canopyBase, canopyTop, "canopy", canopyTop - canopyBase);
-  return { door, canopy };
+// The input rectangle comes from build_campus_entrances.py. The first
+// edge follows the wall, the second points outside, including concave wings.
+function entrance([a,b,c], z, look) {
+  const span = Math.hypot(b.x-a.x,b.y-a.y);
+  const depth = Math.hypot(c.x-b.x,c.y-b.y);
+  const ux=(b.x-a.x)/span, uy=(b.y-a.y)/span;
+  const nx=(c.x-b.x)/depth, ny=(c.y-b.y)/depth;
+  const at=(u,v)=>({x:(a.x+b.x)/2+u*ux+v*nx,y:(a.y+b.y)/2+u*uy+v*ny});
+  const door=new Mesh(), canopy=new Mesh();
+  const stone=look.material==="tudor" || look.roof==="temple";
+  const front=stone ? .5 : .68;
+  const cap=stone ? 1.3 : 1.85;
+  const half=span/2;
+  const frame=(left,right,back,out,low,high)=>{
+    const outline=[at(left,back),at(right,back),at(right,out),at(left,out)];
+    extrude(canopy,outline,z+low,z+high,"canopy",1,true);
+    canopy.merge(roofCap(outline,z+high));
+  };
+  wall(door,at(-half,front),at(half,front),z-.12,z+2.48,[nx,ny,0],0,1,0,1);
+  frame(-half-.18,-half,-.12,front+.08,-.18,2.5);
+  frame(half,half+.18,-.12,front+.08,-.18,2.5);
+  frame(-half-.46,half+.46,-.12,cap,2.48,2.73);
+  frame(-half-.22,half+.22,-.12,front+.3,-.22,.06);
+  return {door,canopy};
 }
 
 // All trim on a building shares one mesh. Use the actual perimeter, including
@@ -786,10 +755,14 @@ function addRelief(add, ring, look, id, roofZ) {
       solid(strip(len/2,len+.12,.48),roofZ+.02,roofZ+.37);
   }
   if(id==="w268230580") {
-    const front=edges.filter(e=>e.len>12).sort((a,b)=>a.a.y+a.b.y-b.a.y-b.b.y)[0];
+    // The south elevation is divided at each mapped doorway. The middle
+    // doorway is a shared vertex, not the midpoint of the southernmost bay.
+    const center=pointOn(obb(perimeter),0,0);
+    const front=edges.filter(e=>e.a.y<center.y && e.b.x>e.a.x)
+      .sort((a,b)=>Math.abs(a.a.x-center.x)-Math.abs(b.a.x-center.x))[0];
     if(front) {
-      const outline=front.strip(front.len/2,7,1.05);
-      extrude(glass,outline,.9,roofZ+.7,"glass",floor);
+      const outline=front.strip(0,7,1.05);
+      extrude(glass,outline,floor,roofZ+.7,"w268782779",floor);
       solid(outline,roofZ+.7,roofZ+1);
       add("w268782779",glass);
     }
@@ -1385,17 +1358,22 @@ function paintMetal(g, w, h) {
   facade(g, w, h, "#d7e0e6", "#cdd8de", "#8aa4b0");
 }
 
-function paintDoor(g, w, h) {
-  g.fillStyle = "#f6f1e8";
-  g.fillRect(0, 0, w, h);
-  g.fillStyle = "#6d4a34";
-  g.fillRect(w * 0.16, h * 0.08, w * 0.68, h * 0.84);
-  g.fillStyle = "#f3e2b8";
-  g.fillRect(w * 0.28, h * 0.16, w * 0.44, h * 0.22);
-  g.fillStyle = "#e7c56a";
-  g.beginPath();
-  g.arc(w * 0.7, h * 0.55, 7, 0, Math.PI * 2);
-  g.fill();
+function paintDoor(g,w,h) {
+  g.fillStyle="#193b46";
+  g.fillRect(0,0,w,h);
+  const glass=g.createLinearGradient(0,0,0,h);
+  glass.addColorStop(0,"#88cbd0");
+  glass.addColorStop(.52,"#206177");
+  glass.addColorStop(1,"#153f50");
+  for(const x of [10,134]) {
+    g.fillStyle=glass;
+    g.fillRect(x,9,112,41);
+    g.fillRect(x,59,112,179);
+    g.fillStyle="#cee0db";
+    g.fillRect(x,59,4,178);
+  }
+  g.fillStyle="#ffd495";
+  for(const x of [105,143]) g.fillRect(x,128,8,46);
 }
 
 function paintCornice(g, w, h) {
@@ -1410,7 +1388,7 @@ function paintBase(g, w, h) {
   g.fillRect(0,0,w,h);
   for(let y=0;y<h;y+=64) {
     for(let x=(y/64%2)*64-128;x<w;x+=128) {
-      g.fillStyle = y%128 ? "#b5aea3" : "#c1b8ac";
+      g.fillStyle = (x+y*3)%256 ? "#bcb6ab" : "#b6afa6";
       g.fillRect(x,y,127,63);
       g.fillStyle = "#72665644";
       g.fillRect(x,y,128,2);
@@ -1422,7 +1400,7 @@ function paintBase(g, w, h) {
 function paintCanopy(g, w, h) {
   g.fillStyle = "#e7d3b4";
   g.fillRect(0, 0, w, h);
-  g.fillStyle = "#b08968";
+  g.fillStyle = "#506271";
   g.fillRect(0, h * 0.62, w, h * 0.38);
 }
 

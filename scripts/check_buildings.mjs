@@ -37,3 +37,34 @@ for (const feature of buildings) {
   }
 }
 console.log("Checked", buildings.length, "campus building meshes");
+
+// Verify every mapped door, including entrances at different levels of one
+// building. No door may be added just because a building has a long wall.
+const doors = JSON.parse(readFileSync(new URL("../data/entrance-doors.geojson", import.meta.url))).features;
+const mapped = createCampusLayer(buildings, doors);
+const slope = ([lon, lat]) => 6000*(lon-127) + 5000*(lat-37.558);
+mapped.map = { getTerrain: () => true, queryTerrainElevation: slope, transform: { elevation: 80 } };
+let uploads = [];
+mapped.gl = { ...layer.gl, bufferData(type,data) {
+  layer.gl.bufferData(type,data);
+  uploads.push(data);
+}};
+let count = 0;
+for (const f of buildings) {
+  const expected = doors.filter(d => d.properties.buildingId === f.properties.id);
+  uploads = [];
+  const model = mapped.makeModel(f);
+  const index = model.buffers.findIndex(b => b.name === "door");
+  assert.equal(index !== -1, expected.length > 0);
+  if (!expected.length) continue;
+  assert.equal(model.buffers[index].count, expected.length*6);
+  const xyz = uploads[index*4];
+  expected.forEach((panel,i) => {
+    const [a,b] = panel.geometry.coordinates[0];
+    const sill = (slope(a)+slope(b))/2;
+    assert(Math.abs(xyz[i*12+2] + model.absolute - 80 + .12 - sill) < .001);
+    count++;
+  });
+}
+assert.equal(count, doors.length);
+console.log("Checked", count, "mapped doors on sloping terrain");

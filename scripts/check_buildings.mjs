@@ -30,7 +30,9 @@ for (const feature of buildings) {
   const parts = new Map(model.buffers.map(b => [b.name, b.count]));
   assert(parts.has(facades[id] ? id : "templetile"), id);
   if (parts.has("templetile")) assert(parts.has("ridge"));
-  if (parts.has("garden")) assert(parts.has("hedge"));
+  if (parts.has("garden")) {
+    assert(parts.has("hedge") && parts.has("roofsand"), "Garden needs plants and paving");
+  }
   if (id === "w268231222") {
     const wallIndices = (feature.geometry.coordinates[0].length - 1) * 6;
     assert(parts.get(id) > wallIndices, "Missing Myeongjin Hall tower");
@@ -68,3 +70,18 @@ for (const f of buildings) {
 }
 assert.equal(count, doors.length);
 console.log("Checked", count, "mapped doors on sloping terrain");
+
+// With a modest grade, the two mapped doorways determine the floor datum.
+// Camera-relative terrain heights must yield the same absolute placement.
+const hall = buildings.find(f => f.properties.id === "w268231222");
+const levels = doors.filter(d => d.properties.buildingId === hall.properties.id)
+  .map(d => d.geometry.coordinates[0].slice(0,2).map(slope));
+const average = levels.flat().reduce((sum,h) => sum+h,0)/4;
+for (const camera of [80, 95]) {
+  mapped.map.transform.elevation = camera;
+  mapped.map.queryTerrainElevation = pt => slope(pt) + 80 - camera;
+  assert(Math.abs(mapped.makeModel(hall).absolute - (average+80)) < .001);
+}
+mapped.map.queryTerrainElevation = () => null;
+assert.equal(mapped.makeModel(hall), null);
+console.log("Checked entrance-based placement, camera offset and missing terrain");

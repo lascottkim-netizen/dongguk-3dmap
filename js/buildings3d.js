@@ -269,6 +269,7 @@ class CampusLayer {
       canopy: texture(gl, paintCanopy),
       cornice: texture(gl, paintCornice),
       base: texture(gl, paintBase),
+      masonry: solidTexture(gl,"#a59a87"),
     };
     for (const feature of this.features) {
       const id = feature.properties.id;
@@ -309,17 +310,19 @@ class CampusLayer {
     const ring = feature.geometry.coordinates[0];
     const origin = centroid(ring);
     const samples = terrainSamplePoints(ring).map(p => groundMeters(this.map, p, this.terrainOn)).filter(Number.isFinite);
-    // Limit the influence of a single uphill sample without burying the first storey.
-    samples.sort((a,b)=>a-b);
-    const high = samples[samples.length-1];
-    const elevation = samples.length ? Math.max(high-2.2, samples[Math.floor(samples.length*.8)]) + (this.terrainOn ? .15 : 0) : null;
-    const foundationDepth = samples.length ? Math.max(2, elevation - Math.min(...samples) + 1) : 2;
-    if (elevation == null) return null;
+    if (!samples.length) return null;
+    const look = lookFor(feature);
+    const entries = (this.doors.get(feature.properties.id) || []).map(panel => {
+      const [a,b] = panel;
+      const sill = groundMeters(this.map, [(a[0]+b[0])/2, (a[1]+b[1])/2], this.terrainOn);
+      return {panel, sill};
+    }).filter(entry => Number.isFinite(entry.sill));
+    const elevation = floorDatum(samples, entries.map(e => e.sill), look);
+    const foundationDepth = Math.max(2, elevation - Math.min(...samples) + 1);
     const absolute = this.terrainOn ? elevation + (this.map.transform.elevation || 0) : 0;
     const local = toLocal(ring, origin).slice(0, -1);
     const cleaned = dedupe(local);
     if (cleaned.length < 3) return null;
-    const look = lookFor(feature);
     const parts = new Map();
     const add = (name, mesh) => {
       if (!mesh.idx.length) return;
@@ -364,8 +367,16 @@ class CampusLayer {
       extrude(walls, cleaned, 0, look.eave, material, floorH);
       add(material, walls);
       const footing = new Mesh();
-      extrude(footing, outset(cleaned, 0.28), -foundationDepth, .75, "base", 3.6);
+      const baseRing = outset(cleaned, .2);
+      extrude(footing, baseRing, -foundationDepth, .52, "base", 3.6);
       add("base", footing);
+      const ledge = new Mesh();
+      const sillRing = outset(cleaned,.34);
+      extrude(ledge,sillRing,.52,.74,"cornice",1,true);
+      add("cornice",ledge.merge(roofCap(sillRing,.74)));
+      if (foundationDepth > 4 && facades[id]) {
+        add("masonry", basementPiers(cleaned,foundationDepth,entries,origin));
+      }
       const roofName = roofTextureName(look, feature.properties.id);
       const parapet = new Mesh();
       const gabled = look.roof === "gable" || look.roof === "gables";
@@ -380,8 +391,8 @@ class CampusLayer {
         if (box) {
           const l = Math.min(5, (box.maxU-box.minU)*0.22);
           const w = Math.min(3, (box.maxV-box.minV)*0.22);
-          const unit = rectangle(box,l,w);
-          if (l>1 && w>1 && unit.every(p=>inside(p,cleaned))) {
+          const unit = roofFootprint(cleaned,box,l,w);
+          if (l>1 && w>1 && unit) {
             const equipment = new Mesh();
             extrude(equipment,unit,roofZ,roofZ+1.1,"metal",1.1,true);
             add("metal",equipment);
@@ -406,10 +417,7 @@ class CampusLayer {
     }
     // Sample the sill independently of the uphill floor datum. A door on the
     // downhill side can be several metres below the main storey.
-    for (const panel of this.doors.get(feature.properties.id) || []) {
-      const a = panel[0], b = panel[1];
-      const sill = groundMeters(this.map, [(a[0]+b[0])/2, (a[1]+b[1])/2], this.terrainOn);
-      if (!Number.isFinite(sill)) continue;
+    for (const {panel, sill} of entries) {
       const entry = entrance(toLocal(panel,origin), sill - elevation, look);
       add("door", entry.door);
       add("canopy", entry.canopy);
@@ -576,6 +584,21 @@ class CampusLayer {
   }
 }
 
+// Render datum only. Keep the DEM unchanged and preserve each individual sill.
+function floorDatum(samples, sills, look) {
+  const sorted = [...samples].sort((a,b) => a-b);
+  const high = sorted[sorted.length-1];
+  const middle = values => {
+    const i = Math.floor(values.length/2);
+    return values.length%2 ? values[i] : (values[i-1]+values[i])/2;
+  };
+  const datum = sills.length ? middle([...sills].sort((a,b)=>a-b)) : middle(sorted);
+  // The temple footprint includes its stone terrace. Keep the terrace above
+  // the upper slope. Other buildings can meet the slope at different floors.
+  const cut = look.roof === "temple" ? 1 : Math.min(look.eave*.48, look.eave-3);
+  return Math.max(high - Math.max(0,cut), datum);
+}
+
 function terrainSamplePoints(ring) {
   const origin=centroid(ring), local=toLocal(ring,origin), result=[origin,...ring];
   const add=(x,y)=>result.push([origin[0]+x/M_LON,origin[1]+y/M_LAT]);
@@ -710,6 +733,30 @@ function entrance([a,b,c], z, look) {
   return {door,canopy};
 }
 
+// Articulated retaining walls on exposed downhill faces. Keep piers clear
+// of mapped doorways. No extra storeys or openings are inferred.
+function basementPiers(ring, depth, entries, origin) {
+  const mesh = new Mesh();
+  const perimeter = ensureCcw(ring);
+  const doors = entries.map(e => centroidOf(toLocal(e.panel,origin).slice(0,-1)));
+  for (let i=0;i<perimeter.length;i++) {
+    const a=perimeter[i], b=perimeter[(i+1)%perimeter.length];
+    const len=Math.hypot(b.x-a.x,b.y-a.y);
+    if (len<6) continue;
+    const ux=(b.x-a.x)/len, uy=(b.y-a.y)/len;
+    const count=Math.ceil(len/6);
+    for(let j=0;j<count;j++) {
+      const t=(j+.5)*len/count;
+      const center={x:a.x+ux*t+.18*uy,y:a.y+uy*t-.18*ux};
+      if(doors.some(q=>Math.hypot(q.x-center.x,q.y-center.y)<1.9)) continue;
+      const pier=rectangle({ux,uy,vx:uy,vy:-ux},.56,.62,center);
+      extrude(mesh,pier,-depth,.52,"base",1,true);
+      mesh.merge(roofCap(pier,.52));
+    }
+  }
+  return mesh;
+}
+
 // All trim on a building shares one mesh. Use the actual perimeter, including
 // short facets on the curved Sangnokwon and Information Culture Hall fronts.
 function addRelief(add, ring, look, id, roofZ) {
@@ -767,20 +814,34 @@ function addRelief(add, ring, look, id, roofZ) {
       add("w268782779",glass);
     }
   }
-  if(look.roof==="garden") {
+  if (look.roof==="garden") {
     const box=obb(ring);
-    if(box) {
-      const plants=new Mesh();
-      for(let u=box.minU+4;u<box.maxU-3;u+=10) {
-        for(let v=box.minV+4;v<box.maxV-3;v+=9) {
-          const center=pointOn(box,u-(box.minU+box.maxU)/2,v-(box.minV+box.maxV)/2);
-          const bed=rectangle(box,6,3,center);
-          if(!bed.every(pt=>inside(pt,ring))) continue;
-          solid(bed,roofZ,roofZ+.38);
-          for(const offset of [-1.8,0,1.8])
-            sculptEllipsoid(plants,center.x+box.ux*offset,center.y+box.uy*offset,roofZ+.62,1.12,1.12,.78,7,4);
+    if (box) {
+      const along=box.maxU-box.minU >= box.maxV-box.minV;
+      const length=along ? box.maxU-box.minU : box.maxV-box.minV;
+      const width=along ? box.maxV-box.minV : box.maxU-box.minU;
+      const position=(u,v)=>along ? pointOn(box,u,v) : pointOn(box,v,u);
+      const bed=(u,v,l,w)=>rectangle(box,along?l:w,along?w:l,position(u,v));
+      const fits=outline=>outline.every(pt=>inside(pt,ring));
+      const plants=new Mesh(), paths=new Mesh();
+      const modules=Math.floor((length-3)/7);
+      for(let i=0;i<modules;i++) {
+        const u=(i-(modules-1)/2)*7;
+        const paving=bed(u,0,7,2.45);
+        if(fits(paving)) paths.merge(roofCap(paving,roofZ+.09));
+        for(const side of [-1,1]) {
+          const v=side*(i%3===0 ? 4.3 : Math.min(7,width*.29));
+          const plot=bed(u,v,5.7,2.7);
+          if(!fits(plot)) continue;
+          solid(plot,roofZ,roofZ+.32);
+          for(const offset of [-1.7,0,1.7]) {
+            const q=position(u+offset,v);
+            const r=offset===0 && i%2 ? 1.12 : .78;
+            sculptEllipsoid(plants,q.x,q.y,roofZ+.5,1.03,1.03,r,8,5);
+          }
         }
       }
+      add("roofsand",paths);
       add("hedge",plants);
     }
   }
@@ -823,7 +884,7 @@ function gableEnds(ring, look) {
     }
     if (!placed) continue;
     const rise = look.rise;
-    addGable(mesh, placed, box, glen, gwidth, look.eave, look.eave + rise, alongU);
+    addGable(mesh, placed, box, gwidth, glen, look.eave, look.eave + rise, !alongU);
   }
   return mesh;
 }
@@ -846,12 +907,17 @@ function addGable(mesh, center, box, length, width, z0, z1, alongU = true) {
   const D = p(-hx, hy, z0);
   const R0 = p(-hx, 0, z1);
   const R1 = p(hx, 0, z1);
-  // Stepped curved roof surfaces, rising more steeply toward the ridge.
-  const edges = [[A,B,R0,R1],[D,C,R0,R1],[A,D,R0,R0],[B,C,R1,R1]];
-  const lerp = (a,b,t) => ({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*Math.pow(t,1.45)});
-  for (const [a,b,c,d] of edges) for(let i=0;i<8;i++) {
-    const t=i/8, u=(i+1)/8;
-    face(mesh,[lerp(a,c,t),lerp(b,d,t),lerp(b,d,u),lerp(a,c,u)]);
+  // Straight pitched planes with a raised ridge and closed triangular ends.
+  face(mesh,[A,B,R1,R0]);
+  face(mesh,[D,R0,R1,C]);
+  face(mesh,[A,R0,D]);
+  face(mesh,[B,C,R1]);
+  const ridge = [p(-hx,-.23,z1+.08),p(hx,-.23,z1+.08),
+                 p(hx,.23,z1+.08),p(-hx,.23,z1+.08)];
+  face(mesh,ridge);
+  for(const side of [-1,1]) {
+    const a=p(-hx,side*.23,z1+.08), b=p(hx,side*.23,z1+.08);
+    face(mesh,[a,b,p(hx,side*.23,z1-.35),p(-hx,side*.23,z1-.35)]);
   }
 }
 
@@ -892,17 +958,28 @@ function tower(ring, look) {
   return { walls, roof };
 }
 
+// Find a supported rectangle, even when the footprint centre is a courtyard.
+function roofFootprint(ring, box, long, short) {
+  const u=box.maxU-box.minU, v=box.maxV-box.minV;
+  for (const scale of [1,.75,.5]) {
+    for (const x of [0,-.2,.2,-.35,.35]) for (const y of [0,-.2,.2,-.35,.35]) {
+      const center=pointOn(box,x*u,y*v);
+      const trial=rectangle(box,(u>=v?long:short)*scale,(u>=v?short:long)*scale,center);
+      if (inside(center,ring) && trial.every((a,i)=>{
+        const b=trial[(i+1)%4];
+        return inside(a,ring) && inside({x:(a.x+b.x)/2,y:(a.y+b.y)/2},ring);
+      })) return trial;
+    }
+  }
+  return null;
+}
+
 function penthouse(ring, z) {
   const walls = new Mesh();
   const roof = new Mesh();
   const box = obb(ring);
-  const center = centroidOf(ring);
-  const footprint = rectangle(
-    box,
-    Math.min(16, (box.maxU - box.minU) * 0.32),
-    Math.min(9, (box.maxV - box.minV) * 0.36),
-    center,
-  );
+  const footprint = roofFootprint(ring,box,16,9);
+  if (!footprint) return {walls,roof};
   extrude(walls, footprint, z, z + 2.4, "concrete", 2.4);
   roof.merge(roofCap(footprint, z + 2.4));
   return { walls, roof };

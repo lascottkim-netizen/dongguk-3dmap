@@ -1,5 +1,5 @@
 import { court, courtIcon } from "./paljeongdo.js";
-import { decorateBuildings, createCampusLayer } from "./buildings3d.js?v=facades2";
+import { decorateBuildings, createCampusLayer } from "./buildings3d.js?v=facades3";
 import { buildGrounds, buildGroundShade, fitSurveyedCanopies, schematicPlanting, slopeDressing, tagCampusGrounds, withoutElongatedTracks } from "./landscape.js";
 import { indexGraph, planRoute } from "./route.js";
 
